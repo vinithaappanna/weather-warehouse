@@ -50,6 +50,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("severe")
     sub.add_parser("dry")
     sub.add_parser("swings")
+    sub.add_parser("wet3")
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
@@ -60,6 +61,12 @@ def main(argv=None, con=None) -> int:
         return 0 if rows else 1
     if args.cmd == "latest":
         print(_fmt(latest_by_city(con)))
+        return 0
+    if args.cmd == "wet3":
+        ws = extremes.wettest_3day_windows(con)
+        print("\n".join(f"{r['city']:<14} {r['total_mm']:>6.1f} mm ({r['start']} to {r['end']})" for r in ws)
+              or "no three consecutive complete days")
+        print("Model output; wettest three consecutive complete days per city.")
         return 0
     if args.cmd == "swings":
         sw = extremes.biggest_temp_swings(con)

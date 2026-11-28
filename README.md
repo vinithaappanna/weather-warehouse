@@ -64,3 +64,5 @@ laptop in seconds.
 `weather-query dry` lists each city's longest run of complete days under 1 mm precipitation (model output; the same illustrative cutoff as the dashboard's dry-day streaks).
 
 `weather-query swings` shows the largest day-to-day changes in average temperature between consecutive complete days (model output, no threshold).
+
+`weather-query wet3` shows each city's wettest three consecutive complete days (model output, no threshold).

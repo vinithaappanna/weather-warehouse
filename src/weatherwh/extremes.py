@@ -103,3 +103,30 @@ def biggest_temp_swings(con, n: int = 5, now_utc: dt.datetime | None = None) -> 
         prev[city] = (day, temp)
     out.sort(key=lambda r: (-abs(r["change_c"]), r["city"], r["day"]))
     return out[:n]
+
+
+def wettest_3day_windows(con, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city, the three consecutive complete days with the most total rain.
+    A window needs three calendar-consecutive observed days (a missing day
+    breaks it; in-progress days are excluded); cities with no such window are
+    omitted. Ties keep the earliest window. Sorted by rain, then city. Model
+    output; descriptive only, no threshold."""
+    rows = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city ORDER BY city, day").fetchall()
+    one = dt.timedelta(days=1)
+    seq: dict[str, list] = {}
+    for city, day, mm in rows:
+        if day_status(city, day, now_utc) == "complete":
+            seq.setdefault(city, []).append((day, mm or 0.0))
+    out = []
+    for city, days in seq.items():
+        best = None
+        for i in range(len(days) - 2):
+            a, b, c = days[i:i + 3]
+            if b[0] - a[0] != one or c[0] - b[0] != one:
+                continue
+            total = round(a[1] + b[1] + c[1], 1)
+            if best is None or total > best["total_mm"]:
+                best = {"city": city, "start": a[0], "end": c[0], "total_mm": total}
+        if best:
+            out.append(best)
+    return sorted(out, key=lambda r: (-r["total_mm"], r["city"]))

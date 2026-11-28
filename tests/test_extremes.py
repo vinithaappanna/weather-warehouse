@@ -475,3 +475,17 @@ def test_biggest_temp_swings_skips_gaps_and_in_progress_days(capsys):
     assert cli.main(["swings"], con=con) == 0
     assert "Model output" in capsys.readouterr().out
     con.close()
+
+
+def test_wettest_3day_windows_need_consecutive_days_and_complete_days(capsys):
+    from weatherwh import cli
+    con = warehouse.connect(":memory:")
+    # A: 1,2,3,4 then a gap then 50 (d5): best window is d1-d3 = 9.0; B: only two days
+    load(con, [("A", 0, 1.0, 5), ("A", 1, 2.0, 5), ("A", 2, 3.0, 5), ("A", 3, 4.0, 5), ("A", 5, 50.0, 5),
+               ("B", 0, 9.0, 5), ("B", 1, 9.0, 5)])
+    now = dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc)
+    out = extremes.wettest_3day_windows(con, now_utc=now)
+    assert [(r["city"], r["total_mm"], r["start"]) for r in out] == [("A", 9.0, dt.date(2026, 11, 2))]
+    assert cli.main(["wet3"], con=con) == 0
+    assert "Model output" in capsys.readouterr().out
+    con.close()
