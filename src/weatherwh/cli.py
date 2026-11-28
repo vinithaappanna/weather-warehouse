@@ -49,6 +49,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("latest")
     sub.add_parser("severe")
     sub.add_parser("dry")
+    sub.add_parser("swings")
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
@@ -59,6 +60,12 @@ def main(argv=None, con=None) -> int:
         return 0 if rows else 1
     if args.cmd == "latest":
         print(_fmt(latest_by_city(con)))
+        return 0
+    if args.cmd == "swings":
+        sw = extremes.biggest_temp_swings(con)
+        print("\n".join(f"{r['city']:<14} {r['day']} {r['change_c']:+.1f} C vs previous day" for r in sw)
+              or "no consecutive complete days")
+        print("Model output; day-to-day change in average temperature.")
         return 0
     if args.cmd == "dry":
         runs = extremes.longest_dry_streaks(con)

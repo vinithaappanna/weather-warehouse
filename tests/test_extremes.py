@@ -458,3 +458,20 @@ def test_dry_streak_never_spans_a_missing_day_and_cli_matches_dashboard():
     assert dash["A"]["longest_dry_days"] == cli["A"] == 3 and dash["A"]["current_dry_days"] == 3
     assert dash["B"]["longest_dry_days"] == cli["B"] == 1 and dash["B"]["current_dry_days"] == 1
     con.close()
+
+
+def test_biggest_temp_swings_skips_gaps_and_in_progress_days(capsys):
+    from weatherwh import cli
+    con = warehouse.connect(":memory:")
+    spec = [("A", 0, 10.0), ("A", 1, 14.0), ("A", 2, 13.0), ("A", 4, 30.0), ("B", 0, 5.0), ("B", 1, 2.0)]
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 5.0} for c, d, t in spec]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc)
+    out = extremes.biggest_temp_swings(con, now_utc=now)
+    # A d3->d4 pair is not consecutive (d3 missing), so the 30.0 jump never counts
+    assert [(r["city"], r["change_c"]) for r in out] == [("A", 4.0), ("B", -3.0), ("A", -1.0)]
+    assert extremes.biggest_temp_swings(con, n=1, now_utc=now)[0]["day"] == dt.date(2026, 11, 2)
+    assert cli.main(["swings"], con=con) == 0
+    assert "Model output" in capsys.readouterr().out
+    con.close()

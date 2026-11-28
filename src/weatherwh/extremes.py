@@ -83,3 +83,23 @@ def longest_dry_streaks(con, now_utc: dt.datetime | None = None) -> list[dict]:
         if city not in best or run["days"] > best[city]["days"]:
             best[city] = dict(run)
     return sorted(best.values(), key=lambda r: (-r["days"], r["city"]))
+
+
+def biggest_temp_swings(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Largest day-to-day changes in average temperature between consecutive
+    complete days (a missing day breaks the pair, in-progress days are
+    excluded). Sorted by absolute change, then city, then day. Model output;
+    descriptive only, no threshold involved."""
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
+    out = []
+    prev: dict[str, tuple] = {}
+    for city, day, temp in rows:
+        if temp is None or day_status(city, day, now_utc) != "complete":
+            prev.pop(city, None)
+            continue
+        p = prev.get(city)
+        if p and day - p[0] == dt.timedelta(days=1):
+            out.append({"city": city, "day": day, "change_c": round(temp - p[1], 2)})
+        prev[city] = (day, temp)
+    out.sort(key=lambda r: (-abs(r["change_c"]), r["city"], r["day"]))
+    return out[:n]

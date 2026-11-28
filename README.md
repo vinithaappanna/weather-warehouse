@@ -62,3 +62,5 @@ laptop in seconds.
 `scripts/safe_commit.sh "message"` runs the test suite and commits only if it passes (fail-closed: a failing test, a collection error or no passing tests blocks the commit). It does not push.
 
 `weather-query dry` lists each city's longest run of complete days under 1 mm precipitation (model output; the same illustrative cutoff as the dashboard's dry-day streaks).
+
+`weather-query swings` shows the largest day-to-day changes in average temperature between consecutive complete days (model output, no threshold).
