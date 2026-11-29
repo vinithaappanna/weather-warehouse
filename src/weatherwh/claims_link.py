@@ -54,3 +54,21 @@ def wet_vs_dry(con, claims: list[tuple[str, dt.date, int]], now_utc: dt.datetime
                     "wet_mean": round(sum(w) / len(w), 2) if w else None,
                     "dry_mean": round(sum(d) / len(d), 2) if d else None})
     return out
+
+
+def mean_difference_interval(wet: list[float], dry: list[float], z: float = 1.96) -> dict | None:
+    """Wet minus dry mean claims with an approximate 95% interval (Welch
+    standard error, normal critical value). Needs at least 2 days in each group,
+    otherwise returns None. With few days the normal approximation is rough, so
+    read the interval as a rough size of the noise, not a test. On the shipped
+    synthetic claims any difference is the uplift the generator assumes."""
+    if len(wet) < 2 or len(dry) < 2:
+        return None
+    def mv(x):
+        m = sum(x) / len(x)
+        return m, sum((v - m) ** 2 for v in x) / (len(x) - 1)
+    (mw, vw), (md, vd) = mv(wet), mv(dry)
+    diff = mw - md
+    se = math.sqrt(vw / len(wet) + vd / len(dry))
+    return {"diff": round(diff, 2), "low": round(diff - z * se, 2), "high": round(diff + z * se, 2),
+            "includes_zero": diff - z * se <= 0 <= diff + z * se}

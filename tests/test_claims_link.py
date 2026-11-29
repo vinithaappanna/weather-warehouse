@@ -41,3 +41,15 @@ def test_in_progress_day_is_excluded():
     now = dt.datetime(2026, 11, 2, 15, tzinfo=dt.timezone.utc)   # Nov 2 still running for A (UTC fallback)
     out = claims_link.wet_vs_dry(con, [("A", D(2026, 11, 1), 5), ("A", D(2026, 11, 2), 50)], now_utc=now)
     assert out == [{"city": "A", "wet_days": 0, "dry_days": 1, "wet_mean": None, "dry_mean": 5.0}]
+
+
+def test_mean_difference_interval_known_values():
+    r = claims_link.mean_difference_interval([10, 12, 14, 16], [8, 9, 10, 11])
+    assert r["diff"] == 3.5 and r["low"] < 3.5 < r["high"]
+    # se = sqrt(6.667/4 + 1.667/4) = 1.4434; half-width 2.83
+    assert r["low"] == 0.67 and r["high"] == 6.33 and not r["includes_zero"]
+
+
+def test_mean_difference_interval_includes_zero_when_noisy_and_guards_small_n():
+    assert claims_link.mean_difference_interval([1, 20, 3], [10, 2, 14])["includes_zero"]
+    assert claims_link.mean_difference_interval([5], [1, 2]) is None
