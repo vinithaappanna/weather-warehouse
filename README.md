@@ -66,3 +66,5 @@ laptop in seconds.
 `weather-query swings` shows the largest day-to-day changes in average temperature between consecutive complete days (model output, no threshold).
 
 `weather-query wet3` shows each city's wettest three consecutive complete days (model output, no threshold).
+
+`weather-query windy` lists the complete city-days with the highest peak hourly wind (model output, no threshold).

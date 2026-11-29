@@ -489,3 +489,17 @@ def test_wettest_3day_windows_need_consecutive_days_and_complete_days(capsys):
     assert cli.main(["wet3"], con=con) == 0
     assert "Model output" in capsys.readouterr().out
     con.close()
+
+
+def test_windiest_days_orders_ties_and_excludes_in_progress(capsys):
+    from weatherwh import cli
+    con = warehouse.connect(":memory:")
+    load(con, [("A", 0, 0, 30.0), ("B", 0, 0, 30.0), ("A", 1, 0, 55.0), ("A", 2, 0, 99.0)])
+    now = dt.datetime(2026, 11, 3, 12, tzinfo=dt.timezone.utc)   # Nov 3 (day 2) still in progress for city-local
+    out = extremes.windiest_days(con, now_utc=now)
+    assert [(r["city"], r["max_wind_kmh"]) for r in out][:3] == [("A", 55.0), ("A", 30.0), ("B", 30.0)]
+    assert all(r["max_wind_kmh"] != 99.0 for r in out)
+    assert len(extremes.windiest_days(con, n=1, now_utc=now)) == 1
+    assert cli.main(["windy"], con=con) == 0
+    assert "Model output" in capsys.readouterr().out
+    con.close()

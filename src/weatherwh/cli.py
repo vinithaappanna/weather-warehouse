@@ -51,6 +51,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("dry")
     sub.add_parser("swings")
     sub.add_parser("wet3")
+    sub.add_parser("windy")
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
@@ -61,6 +62,12 @@ def main(argv=None, con=None) -> int:
         return 0 if rows else 1
     if args.cmd == "latest":
         print(_fmt(latest_by_city(con)))
+        return 0
+    if args.cmd == "windy":
+        ws = extremes.windiest_days(con)
+        print("\n".join(f"{r['city']:<14} {r['day']} {r['max_wind_kmh']:.1f} km/h peak" for r in ws)
+              or "no complete days")
+        print("Model output; highest hourly wind speed on complete days.")
         return 0
     if args.cmd == "wet3":
         ws = extremes.wettest_3day_windows(con)

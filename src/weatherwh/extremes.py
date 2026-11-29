@@ -130,3 +130,14 @@ def wettest_3day_windows(con, now_utc: dt.datetime | None = None) -> list[dict]:
         if best:
             out.append(best)
     return sorted(out, key=lambda r: (-r["total_mm"], r["city"]))
+
+
+def windiest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
+    """The n complete city-days with the highest peak wind (max hourly wind
+    speed, km/h). In-progress days are excluded because they include forecast
+    hours. Sorted by wind, then city, then day. Model output; descriptive only,
+    no threshold."""
+    rows = con.execute("SELECT city, day, max_wind_kmh FROM mart_daily_city WHERE max_wind_kmh IS NOT NULL").fetchall()
+    done = [{"city": c, "day": d, "max_wind_kmh": w} for c, d, w in rows if day_status(c, d, now_utc) == "complete"]
+    done.sort(key=lambda r: (-r["max_wind_kmh"], r["city"], r["day"]))
+    return done[:n]
