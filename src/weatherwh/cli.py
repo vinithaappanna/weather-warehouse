@@ -52,6 +52,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("swings")
     sub.add_parser("wet3")
     sub.add_parser("windy")
+    sub.add_parser("range")
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
@@ -68,6 +69,12 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['day']} {r['max_wind_kmh']:.1f} km/h peak" for r in ws)
               or "no complete days")
         print("Model output; highest hourly wind speed on complete days.")
+        return 0
+    if args.cmd == "range":
+        rs = extremes.widest_temp_range_days(con)
+        print("\n".join(f"{r['city']:<14} {r['day']} {r['range_c']:.1f} C ({r['min_c']:.1f} to {r['max_c']:.1f})" for r in rs)
+              or "no complete days")
+        print("Model output; spread between highest and lowest hourly temperature on complete days.")
         return 0
     if args.cmd == "wet3":
         ws = extremes.wettest_3day_windows(con)

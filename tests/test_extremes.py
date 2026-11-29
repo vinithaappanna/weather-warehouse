@@ -503,3 +503,21 @@ def test_windiest_days_orders_ties_and_excludes_in_progress(capsys):
     assert cli.main(["windy"], con=con) == 0
     assert "Model output" in capsys.readouterr().out
     con.close()
+
+
+def test_widest_temp_range_days_excludes_in_progress_and_rounds(capsys):
+    from weatherwh import cli
+    con = warehouse.connect(":memory:")
+    spec = [("A", 0, 0, 2.0), ("A", 0, 12, 11.5), ("A", 1, 0, 5.0), ("A", 1, 12, 7.0),
+            ("B", 0, 0, 0.0), ("B", 0, 12, 9.5), ("A", 2, 0, -10.0), ("A", 2, 12, 30.0)]
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d, hours=h), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 5.0} for c, d, h, t in spec]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 3, 12, tzinfo=dt.timezone.utc)   # day 2 still in progress
+    out = extremes.widest_temp_range_days(con, now_utc=now)
+    assert [(r["city"], r["range_c"]) for r in out][:3] == [("A", 9.5), ("B", 9.5), ("A", 2.0)]
+    assert all(r["range_c"] != 40.0 for r in out)
+    assert len(extremes.widest_temp_range_days(con, n=1, now_utc=now)) == 1
+    assert cli.main(["range"], con=con) == 0
+    assert "Model output" in capsys.readouterr().out
+    con.close()

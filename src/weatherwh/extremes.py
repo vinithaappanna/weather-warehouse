@@ -141,3 +141,16 @@ def windiest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[d
     done = [{"city": c, "day": d, "max_wind_kmh": w} for c, d, w in rows if day_status(c, d, now_utc) == "complete"]
     done.sort(key=lambda r: (-r["max_wind_kmh"], r["city"], r["day"]))
     return done[:n]
+
+
+def widest_temp_range_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
+    """The n complete city-days with the largest spread between the day's
+    highest and lowest hourly temperature (C). In-progress days are excluded
+    because they include forecast hours. Sorted by range, then city, then day.
+    Model output; descriptive only, no threshold."""
+    rows = con.execute("SELECT city, day, min_temp_c, max_temp_c FROM mart_daily_city "
+                       "WHERE min_temp_c IS NOT NULL AND max_temp_c IS NOT NULL").fetchall()
+    done = [{"city": c, "day": d, "min_c": lo, "max_c": hi, "range_c": round(hi - lo, 2)}
+            for c, d, lo, hi in rows if day_status(c, d, now_utc) == "complete"]
+    done.sort(key=lambda r: (-r["range_c"], r["city"], r["day"]))
+    return done[:n]
