@@ -165,3 +165,24 @@ def coldest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[di
     done = [{"city": c, "day": d, "min_temp_c": t} for c, d, t in rows if day_status(c, d, now_utc) == "complete"]
     done.sort(key=lambda r: (r["min_temp_c"], r["city"], r["day"]))
     return done[:n]
+
+
+def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Heating and cooling degree days per city over complete days: heating is
+    max(0, base - avg temp), cooling is max(0, avg temp - base), summed per day.
+    The 18 C base is a common illustrative choice, not a standard for any
+    particular use, so pass your own. Uses each day's average of hourly model
+    temperatures, a coarse proxy. In-progress days and days without an average
+    are excluded. Sorted by city."""
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city WHERE avg_temp_c IS NOT NULL").fetchall()
+    agg: dict[str, dict] = {}
+    for city, day, t in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        a = agg.setdefault(city, {"city": city, "days": 0, "heating_dd": 0.0, "cooling_dd": 0.0})
+        a["days"] += 1
+        a["heating_dd"] += max(0.0, base_c - t)
+        a["cooling_dd"] += max(0.0, t - base_c)
+    out = [dict(a, heating_dd=round(a["heating_dd"], 1), cooling_dd=round(a["cooling_dd"], 1), base_c=base_c)
+           for a in agg.values()]
+    return sorted(out, key=lambda r: r["city"])

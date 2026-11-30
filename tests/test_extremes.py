@@ -536,3 +536,17 @@ def test_coldest_days_order_ties_and_in_progress_excluded():
     assert out[0]["day"] < out[1]["day"] or out[0]["city"] < out[1]["city"]
     assert len(extremes.coldest_days(con, n=1, now_utc=now)) == 1
     con.close()
+
+
+def test_degree_days_sums_base_and_in_progress_excluded():
+    from weatherwh import extremes
+    con = warehouse.connect(":memory:")
+    rows = [{"city": "A", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 5.0}
+            for d, t in [(0, 8.0), (1, 25.0), (2, 18.0), (3, -50.0)]]       # day 3 in progress
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 4, 12, tzinfo=dt.timezone.utc)
+    out = extremes.degree_days(con, now_utc=now)
+    assert out == [{"city": "A", "days": 3, "heating_dd": 10.0, "cooling_dd": 7.0, "base_c": 18.0}]
+    assert extremes.degree_days(con, base_c=10.0, now_utc=now)[0]["heating_dd"] == 2.0
+    con.close()

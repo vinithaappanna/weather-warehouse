@@ -54,6 +54,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("windy")
     sub.add_parser("range")
     sub.add_parser("cold")
+    dd = sub.add_parser("dd"); dd.add_argument("--base", type=float, default=18.0)
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
@@ -70,6 +71,12 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['day']} {r['max_wind_kmh']:.1f} km/h peak" for r in ws)
               or "no complete days")
         print("Model output; highest hourly wind speed on complete days.")
+        return 0
+    if args.cmd == "dd":
+        ds = extremes.degree_days(con, base_c=args.base)
+        print("\n".join(f"{r['city']:<14} {r['days']} days  heating {r['heating_dd']:.1f}  cooling {r['cooling_dd']:.1f}" for r in ds)
+              or "no complete days")
+        print(f"Degree days vs a {args.base:g} C base from daily average model temperature; illustrative base, coarse proxy.")
         return 0
     if args.cmd == "cold":
         cs = extremes.coldest_days(con)

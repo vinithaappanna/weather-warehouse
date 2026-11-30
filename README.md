@@ -69,5 +69,6 @@ laptop in seconds.
 
 `weather-query windy` lists the complete city-days with the highest peak hourly wind (model output, no threshold).
 `weather-query cold` lists the complete city-days with the lowest hourly temperature (model output, no frost threshold).
+`weather-query dd [--base 18]` sums heating and cooling degree days per city from daily average model temperature. The base is an illustrative choice and the average is a coarse proxy.
 
 `weather-query range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).
