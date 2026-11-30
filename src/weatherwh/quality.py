@@ -129,9 +129,37 @@ def check_temperature_jumps(con, max_jump_c: float = 15.0) -> list[str]:
     return issues
 
 
+def check_stuck_temperatures(con, min_run_hours: int = 12) -> list[str]:
+    """Flag a run of at least min_run_hours consecutive hourly temperatures with
+    exactly the same value for one city: a sign of a forward-filled or stuck
+    feed. Only hours exactly one apart extend a run (a gap ends it) and NULLs
+    end it. One issue per run, reported at its start. Model output can repeat
+    by chance for an hour or two, so the 12-hour limit is an illustrative bound."""
+    rows = con.execute("SELECT city, hour, temperature_c FROM stg_hourly ORDER BY city, hour").fetchall()
+    issues: list[str] = []
+    run_city = run_start = prev_hour = run_val = None
+    length = 0
+
+    def close():
+        if length >= min_run_hours:
+            issues.append(f"temperature stuck at {run_val}C for {length} hours in {run_city} from {run_start}")
+
+    for city, hour, t in rows:
+        extends = (t is not None and city == run_city and t == run_val
+                   and prev_hour is not None and hour - prev_hour == dt.timedelta(hours=1))
+        if extends:
+            length += 1
+        else:
+            close()
+            run_city, run_start, run_val, length = city, hour, t, (1 if t is not None else 0)
+        prev_hour = hour
+    close()
+    return issues
+
+
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
-                  check_no_far_future_hours, check_full_days, check_temperature_jumps):
+                  check_no_far_future_hours, check_full_days, check_temperature_jumps, check_stuck_temperatures):
         issues.extend(check(con))
     return issues

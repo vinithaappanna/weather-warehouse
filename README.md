@@ -25,7 +25,7 @@ mart_daily_city         per-city daily summary: avg/min/max temp,
                         total precipitation, max wind, hours observed
      |
      v
-quality checks ------>  null temps, implausible values, future rows, sparse days
+quality checks ------>  null temps, implausible values, future rows, sparse days, one-hour temperature jumps, stuck runs of 12+ equal hours
      |
      v
 reports/dashboard.md + avg_temp_by_city.png

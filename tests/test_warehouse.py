@@ -236,3 +236,23 @@ def test_temperature_jump_check_flags_spikes_not_gaps_or_nulls():
     assert len(issues) == 1 and "25.0C to 41.0C" in issues[0] and "A" in issues[0]
     assert any("jumped" in i for i in quality.run_all(con))
     con.close()
+
+
+def test_stuck_temperature_check_flags_long_runs_only():
+    import datetime as dt
+    from weatherwh import quality
+    con = warehouse.connect(":memory:")
+    base = dt.datetime(2026, 11, 1, 0)
+    def row(h, t, city="A"):
+        hr = base + dt.timedelta(hours=h)
+        return dict(city=city, hour=hr, ingested_at=hr, temperature_2m=t, precipitation=0.0, wind_speed_10m=5.0)
+    rows = [row(h, 7.5) for h in range(12)]                    # exactly 12 equal hours: flagged
+    rows += [row(h, 3.0, "B") for h in range(11)]              # 11: allowed
+    rows += [row(h, 4.0, "C") for h in range(6)] + [row(h, 4.0, "C") for h in range(8, 20)]   # gap splits it into 6 and 12
+    rows += [row(h, 9.0, "D") for h in range(5)] + [row(5, None, "D")] + [row(h, 9.0, "D") for h in range(6, 12)]  # NULL ends the run
+    warehouse.refresh(con, rows)
+    issues = quality.check_stuck_temperatures(con)
+    cities = sorted(i.split(" in ")[1].split(" ")[0] for i in issues)
+    assert cities == ["A", "C"] and "12 hours" in issues[0]
+    assert len(quality.check_stuck_temperatures(con, min_run_hours=5)) == 6      # A, B, C twice, D twice
+    con.close()
