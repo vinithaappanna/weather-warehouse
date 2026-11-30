@@ -68,5 +68,6 @@ laptop in seconds.
 `weather-query wet3` shows each city's wettest three consecutive complete days (model output, no threshold).
 
 `weather-query windy` lists the complete city-days with the highest peak hourly wind (model output, no threshold).
+`weather-query cold` lists the complete city-days with the lowest hourly temperature (model output, no frost threshold).
 
 `weather-query range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).

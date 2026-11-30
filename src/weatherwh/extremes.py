@@ -154,3 +154,14 @@ def widest_temp_range_days(con, n: int = 5, now_utc: dt.datetime | None = None) 
             for c, d, lo, hi in rows if day_status(c, d, now_utc) == "complete"]
     done.sort(key=lambda r: (-r["range_c"], r["city"], r["day"]))
     return done[:n]
+
+
+def coldest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
+    """The n complete city-days with the lowest hourly temperature (C).
+    In-progress days are excluded because they include forecast hours. Sorted
+    by minimum temperature, then city, then day. Model output; descriptive
+    only, no frost or cold-snap threshold."""
+    rows = con.execute("SELECT city, day, min_temp_c FROM mart_daily_city WHERE min_temp_c IS NOT NULL").fetchall()
+    done = [{"city": c, "day": d, "min_temp_c": t} for c, d, t in rows if day_status(c, d, now_utc) == "complete"]
+    done.sort(key=lambda r: (r["min_temp_c"], r["city"], r["day"]))
+    return done[:n]

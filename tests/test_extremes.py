@@ -521,3 +521,18 @@ def test_widest_temp_range_days_excludes_in_progress_and_rounds(capsys):
     assert cli.main(["range"], con=con) == 0
     assert "Model output" in capsys.readouterr().out
     con.close()
+
+
+def test_coldest_days_order_ties_and_in_progress_excluded():
+    from weatherwh import extremes
+    con = warehouse.connect(":memory:")
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 5.0}
+            for c, d, t in [("A", 0, 4.0), ("B", 0, -2.0), ("A", 1, -2.0), ("A", 2, -30.0)]]   # day 2 in progress
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 3, 12, tzinfo=dt.timezone.utc)
+    out = extremes.coldest_days(con, now_utc=now)
+    assert [(r["city"], r["min_temp_c"]) for r in out] == [("A", -2.0), ("B", -2.0), ("A", 4.0)]   # tie: city, then day
+    assert out[0]["day"] < out[1]["day"] or out[0]["city"] < out[1]["city"]
+    assert len(extremes.coldest_days(con, n=1, now_utc=now)) == 1
+    con.close()
