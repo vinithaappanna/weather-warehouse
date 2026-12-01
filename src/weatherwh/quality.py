@@ -46,6 +46,17 @@ def check_no_far_future_hours(con, now: dt.datetime | None = None,
     return [f"{n} hourly rows are beyond the {horizon_hours}h forecast horizon"] if n else []
 
 
+def check_unique_grain(con) -> list[str]:
+    """stg_hourly must have one row per city and hour. It dedupes with
+    SELECT DISTINCT over values, so two loads of the same hour with different
+    values (a revised model run) would both survive and double count in the
+    daily mart. Reports how many city-hours have more than one row."""
+    n = con.execute(
+        "SELECT count(*) FROM (SELECT city, hour FROM stg_hourly GROUP BY city, hour HAVING count(*) > 1)"
+    ).fetchall()[0][0]
+    return [f"{n} city-hours have more than one staged row (conflicting values for the same hour)"] if n else []
+
+
 def check_full_days(con, expected_hours: int = 20) -> list[str]:
     """Flag city-days with suspiciously few observed hours."""
     rows = con.execute(
@@ -160,6 +171,6 @@ def check_stuck_temperatures(con, min_run_hours: int = 12) -> list[str]:
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
-                  check_no_far_future_hours, check_full_days, check_temperature_jumps, check_stuck_temperatures):
+                  check_no_far_future_hours, check_unique_grain, check_full_days, check_temperature_jumps, check_stuck_temperatures):
         issues.extend(check(con))
     return issues

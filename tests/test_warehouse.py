@@ -256,3 +256,23 @@ def test_stuck_temperature_check_flags_long_runs_only():
     assert cities == ["A", "C"] and "12 hours" in issues[0]
     assert len(quality.check_stuck_temperatures(con, min_run_hours=5)) == 6      # A, B, C twice, D twice
     con.close()
+
+
+def test_unique_grain_check_catches_conflicting_duplicate_hours_but_not_clean_loads():
+    import datetime as dt
+    from weatherwh import quality
+    con = warehouse.connect(":memory:")
+    hr = dt.datetime(2026, 11, 1, 3)
+    good = dict(city="A", hour=hr, ingested_at=hr, temperature_2m=5.0, precipitation=0.0, wind_speed_10m=3.0)
+    warehouse.refresh(con, [good])
+    warehouse.refresh(con, [dict(good, temperature_2m=6.0)])      # load_raw updates in place
+    assert quality.check_unique_grain(con) == []
+    # bypass the loader: a second row for the same city-hour with different values survives SELECT DISTINCT
+    cols = [r[0] for r in con.execute(f"DESCRIBE {warehouse.RAW_TABLE}").fetchall()]
+    vals = {"city": "A", "hour": hr, "ingested_at": hr, "temperature_2m": 9.0, "precipitation": 0.0, "wind_speed_10m": 3.0}
+    con.execute(f"INSERT INTO {warehouse.RAW_TABLE} VALUES ({', '.join('?' for _ in cols)})", [vals[c] for c in cols])
+    warehouse.build_staging(con)
+    out = quality.check_unique_grain(con)
+    assert out == ["1 city-hours have more than one staged row (conflicting values for the same hour)"]
+    assert any("more than one staged row" in i for i in quality.run_all(con))
+    con.close()
