@@ -550,3 +550,20 @@ def test_degree_days_sums_base_and_in_progress_excluded():
     assert out == [{"city": "A", "days": 3, "heating_dd": 10.0, "cooling_dd": 7.0, "base_c": 18.0}]
     assert extremes.degree_days(con, base_c=10.0, now_utc=now)[0]["heating_dd"] == 2.0
     con.close()
+
+
+def test_monthly_summary_aggregates_complete_days_and_partial_months():
+    from weatherwh import extremes
+    con = warehouse.connect(":memory:")
+    rows = []
+    for d, t, mm, w in [(0, 10.0, 1.0, 20.0), (1, 14.0, 2.5, 35.0), (2, 99.0, 9.0, 99.0)]:   # day 2 in progress
+        h = T0 + dt.timedelta(days=d)
+        rows.append({"city": "A", "hour": h, "ingested_at": T0, "temperature_2m": t, "precipitation": mm, "wind_speed_10m": w})
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 3, 12, tzinfo=dt.timezone.utc)
+    out = extremes.monthly_summary(con, now_utc=now)
+    assert len(out) == 1
+    m = out[0]
+    assert m["city"] == "A" and m["month"] == T0.strftime("%Y-%m") and m["days"] == 2
+    assert m["avg_temp_c"] == 12.0 and m["total_precip_mm"] == 3.5 and m["peak_wind_kmh"] == 35.0
+    con.close()

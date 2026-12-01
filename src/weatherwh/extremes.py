@@ -186,3 +186,27 @@ def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -
     out = [dict(a, heating_dd=round(a["heating_dd"], 1), cooling_dd=round(a["cooling_dd"], 1), base_c=base_c)
            for a in agg.values()]
     return sorted(out, key=lambda r: r["city"])
+
+
+def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city and calendar month over complete days: day count, mean of the
+    daily average temperatures, total rain and the peak hourly wind. Months
+    with only a few days are listed with their day count so a partial month is
+    not read as a full one. In-progress days are excluded. Model output, no
+    thresholds. Sorted by city then month."""
+    rows = con.execute("SELECT city, day, avg_temp_c, total_precip_mm, max_wind_kmh FROM mart_daily_city").fetchall()
+    agg: dict[tuple, dict] = {}
+    for city, day, t, mm, w in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        a = agg.setdefault((city, day.strftime("%Y-%m")), {"days": 0, "temps": [], "rain": 0.0, "wind": None})
+        a["days"] += 1
+        if t is not None:
+            a["temps"].append(t)
+        a["rain"] += mm or 0.0
+        if w is not None:
+            a["wind"] = w if a["wind"] is None else max(a["wind"], w)
+    return [{"city": c, "month": m, "days": a["days"],
+             "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
+             "total_precip_mm": round(a["rain"], 1), "peak_wind_kmh": a["wind"]}
+            for (c, m), a in sorted(agg.items())]

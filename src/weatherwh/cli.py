@@ -54,6 +54,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("windy")
     sub.add_parser("range")
     sub.add_parser("cold")
+    sub.add_parser("monthly")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=float, default=18.0)
     args = ap.parse_args(argv)
     if con is None:
@@ -77,6 +78,12 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['days']} days  heating {r['heating_dd']:.1f}  cooling {r['cooling_dd']:.1f}" for r in ds)
               or "no complete days")
         print(f"Degree days vs a {args.base:g} C base from daily average model temperature; illustrative base, coarse proxy.")
+        return 0
+    if args.cmd == "monthly":
+        ms = extremes.monthly_summary(con)
+        print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2} days  avg {r['avg_temp_c']}C  rain {r['total_precip_mm']} mm  "
+                        f"peak wind {r['peak_wind_kmh']} km/h" for r in ms) or "no complete days")
+        print("Model output over complete days; a month with few days is partial.")
         return 0
     if args.cmd == "cold":
         cs = extremes.coldest_days(con)
