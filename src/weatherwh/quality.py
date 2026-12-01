@@ -57,6 +57,22 @@ def check_unique_grain(con) -> list[str]:
     return [f"{n} city-hours have more than one staged row (conflicting values for the same hour)"] if n else []
 
 
+def check_hour_gaps(con, max_gap_hours: int = 3) -> list[str]:
+    """Flag a hole inside a city's hourly series: consecutive staged hours more
+    than `max_gap_hours` apart. A day can pass the sparse-day check while a
+    long hole sits in it, so this looks at the largest gap itself. One line per
+    city with its largest gap and where it starts. Leading and trailing gaps
+    are not visible here (see check_fresh_ingest for staleness)."""
+    rows = con.execute(
+        "WITH g AS (SELECT city, hour, date_diff('hour', lag(hour) OVER (PARTITION BY city ORDER BY hour), hour) AS gap "
+        "           FROM stg_hourly), "
+        "r AS (SELECT city, hour, gap, row_number() OVER (PARTITION BY city ORDER BY gap DESC NULLS LAST, hour) AS rk FROM g) "
+        "SELECT city, hour, gap FROM r WHERE rk = 1 AND gap > ? ORDER BY city",
+        [max_gap_hours],
+    ).fetchall()
+    return [f"{c} has a {g - 1}-hour hole ending at {h} (largest gap)" for c, h, g in rows]
+
+
 def check_full_days(con, expected_hours: int = 20) -> list[str]:
     """Flag city-days with suspiciously few observed hours."""
     rows = con.execute(
@@ -171,6 +187,6 @@ def check_stuck_temperatures(con, min_run_hours: int = 12) -> list[str]:
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
-                  check_no_far_future_hours, check_unique_grain, check_full_days, check_temperature_jumps, check_stuck_temperatures):
+                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_full_days, check_temperature_jumps, check_stuck_temperatures):
         issues.extend(check(con))
     return issues

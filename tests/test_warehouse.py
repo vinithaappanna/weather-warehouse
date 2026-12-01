@@ -276,3 +276,22 @@ def test_unique_grain_check_catches_conflicting_duplicate_hours_but_not_clean_lo
     assert out == ["1 city-hours have more than one staged row (conflicting values for the same hour)"]
     assert any("more than one staged row" in i for i in quality.run_all(con))
     con.close()
+
+
+def test_hour_gap_check_reports_largest_hole_per_city_and_respects_threshold():
+    import datetime as dt
+    from weatherwh import quality
+    con = warehouse.connect(":memory:")
+    base = dt.datetime(2026, 11, 1, 0)
+    def row(city, h):
+        hr = base + dt.timedelta(hours=h)
+        return dict(city=city, hour=hr, ingested_at=hr, temperature_2m=5.0 + h * 0.1, precipitation=0.0, wind_speed_10m=3.0)
+    rows = [row("A", h) for h in list(range(0, 6)) + list(range(11, 16))]     # hours 6-10 missing: 5-hour hole
+    rows += [row("B", h) for h in list(range(0, 4)) + list(range(6, 10))]      # hours 4-5 missing: 2-hour hole
+    rows += [row("C", h) for h in range(10)]                                   # no hole
+    warehouse.refresh(con, rows)
+    out = quality.check_hour_gaps(con)
+    assert len(out) == 1 and out[0].startswith("A has a 5-hour hole ending at 2026-11-01 11:00")
+    assert len(quality.check_hour_gaps(con, max_gap_hours=1)) == 2            # A and B
+    assert any("A has a 5-hour hole" in i for i in quality.run_all(con))
+    con.close()
