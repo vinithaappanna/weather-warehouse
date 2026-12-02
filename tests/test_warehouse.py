@@ -295,3 +295,24 @@ def test_hour_gap_check_reports_largest_hole_per_city_and_respects_threshold():
     assert len(quality.check_hour_gaps(con, max_gap_hours=1)) == 2            # A and B
     assert any("A has a 5-hour hole" in i for i in quality.run_all(con))
     con.close()
+
+
+def test_city_sync_check_flags_a_lagging_city_only():
+    import datetime as dt
+    from weatherwh import quality
+    con = warehouse.connect(":memory:")
+    base = dt.datetime(2026, 11, 1, 0)
+    def row(city, h):
+        hr = base + dt.timedelta(hours=h)
+        return dict(city=city, hour=hr, ingested_at=hr, temperature_2m=5.0 + h * 0.1, precipitation=0.0, wind_speed_10m=3.0)
+    rows = [row("A", h) for h in range(30)] + [row("B", h) for h in range(24)] + [row("C", h) for h in range(23, 30)]
+    warehouse.refresh(con, rows)
+    # newest: A and C at hour 29, B at hour 23 -> B is 6h behind (not over the default 6), C fine
+    assert quality.check_city_sync(con) == []
+    out = quality.check_city_sync(con, max_lag_hours=5)
+    assert len(out) == 1 and out[0].startswith("B is 6h behind the freshest city")
+    one = warehouse.connect(":memory:")
+    warehouse.refresh(one, [row("A", 0)])
+    assert quality.check_city_sync(one) == []              # a single city has nothing to compare with
+    con.close()
+    one.close()

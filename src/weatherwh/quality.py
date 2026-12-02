@@ -73,6 +73,19 @@ def check_hour_gaps(con, max_gap_hours: int = 3) -> list[str]:
     return [f"{c} has a {g - 1}-hour hole ending at {h} (largest gap)" for c, h, g in rows]
 
 
+def check_city_sync(con, max_lag_hours: int = 6) -> list[str]:
+    """Flag a city whose newest staged hour trails the freshest city by more
+    than `max_lag_hours`. One city falling behind (a failed per-city fetch)
+    skews cross-city comparisons without tripping the overall freshness check.
+    Needs at least two cities."""
+    rows = con.execute("SELECT city, max(hour) FROM stg_hourly GROUP BY city ORDER BY city").fetchall()
+    if len(rows) < 2:
+        return []
+    newest = max(h for _, h in rows)
+    return [f"{c} is {int((newest - h).total_seconds() // 3600)}h behind the freshest city (newest hour {h})"
+            for c, h in rows if (newest - h).total_seconds() / 3600 > max_lag_hours]
+
+
 def check_full_days(con, expected_hours: int = 20) -> list[str]:
     """Flag city-days with suspiciously few observed hours."""
     rows = con.execute(
@@ -187,6 +200,6 @@ def check_stuck_temperatures(con, min_run_hours: int = 12) -> list[str]:
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
-                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_full_days, check_temperature_jumps, check_stuck_temperatures):
+                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_city_sync, check_full_days, check_temperature_jumps, check_stuck_temperatures):
         issues.extend(check(con))
     return issues
