@@ -187,6 +187,25 @@ def freezing_days(con, threshold_c: float = 0.0, now_utc: dt.datetime | None = N
     return out
 
 
+def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days with at least `wet_mm` of model-output rain, the
+    complete days counted and the share. The 1 mm default matches the dry-day
+    cutoff used elsewhere (dry means under 1 mm/day); it is illustrative.
+    In-progress days and days without a rain total are excluded. Sorted by wet
+    share (highest first), then city."""
+    rows = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city WHERE total_precip_mm IS NOT NULL").fetchall()
+    agg: dict[str, list[int]] = {}
+    for city, day, mm in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        a = agg.setdefault(city, [0, 0])
+        a[0] += mm >= wet_mm
+        a[1] += 1
+    out = [{"city": c, "wet_days": w, "days": n, "share": round(w / n, 4)} for c, (w, n) in agg.items()]
+    out.sort(key=lambda r: (-r["share"], r["city"]))
+    return out
+
+
 def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Heating and cooling degree days per city over complete days: heating is
     max(0, base - avg temp), cooling is max(0, avg temp - base), summed per day.

@@ -55,6 +55,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("range")
     sub.add_parser("cold")
     sub.add_parser("monthly")
+    wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=float, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=float, default=0.0)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=float, default=18.0)
     args = ap.parse_args(argv)
@@ -85,6 +86,12 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2} days  avg {r['avg_temp_c']}C  rain {r['total_precip_mm']} mm  "
                         f"peak wind {r['peak_wind_kmh']} km/h" for r in ms) or "no complete days")
         print("Model output over complete days; a month with few days is partial.")
+        return 0
+    if args.cmd == "wetdays":
+        ws = extremes.wet_day_share(con, args.mm)
+        print("\n".join(f"{r['city']:<14} {r['wet_days']:>2} of {r['days']} days  ({r['share']:.0%})" for r in ws)
+              or "no complete days")
+        print(f"Model output; complete days with at least {args.mm:g} mm of rain. Illustrative cutoff (1 mm matches the dry-day cutoff).")
         return 0
     if args.cmd == "freeze":
         fs = extremes.freezing_days(con, args.below)

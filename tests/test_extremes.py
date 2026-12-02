@@ -596,3 +596,35 @@ def test_freeze_cli_prints_caveat(capsys):
     assert cli.main(["freeze"], con=con) == 0
     out = capsys.readouterr().out
     assert "Chicago" in out and "1 of 1" in out and "not an official frost definition" in out
+
+
+def test_wet_day_share_counts_days_at_or_above_cutoff():
+    import datetime as dt
+    from weatherwh import extremes, warehouse
+    con = warehouse.connect(":memory:")
+    t0 = dt.datetime(2026, 1, 1)
+    rows = [{"city": "Chicago", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0,
+             "temperature_2m": 5.0, "precipitation": p, "wind_speed_10m": 5.0} for d, p in enumerate([0.0, 1.0, 0.9, 6.0])]
+    rows.append({**rows[0], "city": "Phoenix", "precipitation": 0.0})
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    out = extremes.wet_day_share(con, now_utc=now)
+    assert out[0] == {"city": "Chicago", "wet_days": 2, "days": 4, "share": 0.5}
+    assert out[1] == {"city": "Phoenix", "wet_days": 0, "days": 1, "share": 0.0}
+    assert extremes.wet_day_share(con, wet_mm=5, now_utc=now)[0]["wet_days"] == 1
+    assert extremes.wet_day_share(con, now_utc=dt.datetime(2026, 1, 1)) == []
+
+
+def test_wetdays_through_script_entry_point(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)
+    warehouse.refresh(con, [{"city": "Chicago", "hour": t0, "ingested_at": t0, "temperature_2m": 1.0,
+                             "precipitation": 3.0, "wind_speed_10m": 5.0}])
+    con.close()
+    r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "wetdays"], cwd=root, capture_output=True, text=True,
+                       env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert r.returncode == 0 and "Chicago" in r.stdout and "1 of 1" in r.stdout and "Illustrative cutoff" in r.stdout

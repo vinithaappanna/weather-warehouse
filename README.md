@@ -72,6 +72,8 @@ laptop in seconds.
 `python scripts/query.py monthly` gives per city and month: complete-day count, mean daily temperature, total rain and peak wind. A month with few days is partial.
 
 `python scripts/query.py freeze [--below C]` counts complete days per city whose lowest hourly temperature is at or below the threshold (default 0 C, a plain default and not an official frost definition), with the share of complete days. Useful as a cold-exposure input for claims or clinic-demand studies.
+
+`python scripts/query.py wetdays [--mm 1]` counts complete days per city with at least that much model-output rain (default 1 mm, the same illustrative cutoff as the dry-day streaks) and the share of complete days.
 `python scripts/query.py dd [--base 18]` sums heating and cooling degree days per city from daily average model temperature. The base is an illustrative choice and the average is a coarse proxy.
 
 `python scripts/query.py range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).
