@@ -567,3 +567,32 @@ def test_monthly_summary_aggregates_complete_days_and_partial_months():
     assert m["city"] == "A" and m["month"] == T0.strftime("%Y-%m") and m["days"] == 2
     assert m["avg_temp_c"] == 12.0 and m["total_precip_mm"] == 3.5 and m["peak_wind_kmh"] == 35.0
     con.close()
+
+
+def test_freezing_days_counts_complete_days_at_or_below_threshold():
+    import datetime as dt
+    from weatherwh import extremes, warehouse
+    con = warehouse.connect(":memory:")
+    t0 = dt.datetime(2026, 1, 1)
+    rows = [{"city": "Chicago", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 5.0}
+            for d, t in enumerate([-3.0, 0.0, 0.1, 6.0])]
+    rows.append({**rows[0], "city": "Miami", "temperature_2m": 20.0})
+    warehouse.refresh(con, rows)
+    out = extremes.freezing_days(con, now_utc=dt.datetime(2026, 3, 1))
+    assert out[0] == {"city": "Chicago", "freezing_days": 2, "days": 4, "share": 0.5}
+    assert out[1] == {"city": "Miami", "freezing_days": 0, "days": 1, "share": 0.0}
+    assert extremes.freezing_days(con, threshold_c=-5, now_utc=dt.datetime(2026, 3, 1))[0]["freezing_days"] == 0
+    assert extremes.freezing_days(con, now_utc=dt.datetime(2026, 1, 1)) == []  # nothing is complete yet
+
+
+def test_freeze_cli_prints_caveat(capsys):
+    import datetime as dt
+    from weatherwh import cli, warehouse
+    con = warehouse.connect(":memory:")
+    t0 = dt.datetime(2026, 1, 1)
+    warehouse.refresh(con, [{"city": "Chicago", "hour": t0, "ingested_at": t0, "temperature_2m": -1.0,
+                             "precipitation": 0.0, "wind_speed_10m": 5.0}])
+    assert cli.main(["freeze"], con=con) == 0
+    out = capsys.readouterr().out
+    assert "Chicago" in out and "1 of 1" in out and "not an official frost definition" in out

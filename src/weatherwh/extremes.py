@@ -167,6 +167,26 @@ def coldest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[di
     return done[:n]
 
 
+def freezing_days(con, threshold_c: float = 0.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days whose lowest hourly temperature is at or below
+    threshold_c, the complete days counted, and the share. A simple cold
+    exposure count (for example for cold-weather claim or clinic demand
+    studies). In-progress days and days without a minimum are excluded. Model
+    output; 0 C is a plain default, not an official frost definition. Sorted by
+    freezing days (most first), then city."""
+    rows = con.execute("SELECT city, day, min_temp_c FROM mart_daily_city WHERE min_temp_c IS NOT NULL").fetchall()
+    agg: dict[str, list[int]] = {}
+    for city, day, t in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        a = agg.setdefault(city, [0, 0])
+        a[0] += t <= threshold_c
+        a[1] += 1
+    out = [{"city": c, "freezing_days": f, "days": n, "share": round(f / n, 4)} for c, (f, n) in agg.items()]
+    out.sort(key=lambda r: (-r["freezing_days"], r["city"]))
+    return out
+
+
 def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Heating and cooling degree days per city over complete days: heating is
     max(0, base - avg temp), cooling is max(0, avg temp - base), summed per day.

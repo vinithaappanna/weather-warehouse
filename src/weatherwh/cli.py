@@ -55,6 +55,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("range")
     sub.add_parser("cold")
     sub.add_parser("monthly")
+    fz = sub.add_parser("freeze"); fz.add_argument("--below", type=float, default=0.0)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=float, default=18.0)
     args = ap.parse_args(argv)
     if con is None:
@@ -84,6 +85,13 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2} days  avg {r['avg_temp_c']}C  rain {r['total_precip_mm']} mm  "
                         f"peak wind {r['peak_wind_kmh']} km/h" for r in ms) or "no complete days")
         print("Model output over complete days; a month with few days is partial.")
+        return 0
+    if args.cmd == "freeze":
+        fs = extremes.freezing_days(con, args.below)
+        print("\n".join(f"{r['city']:<14} {r['freezing_days']:>2} of {r['days']} days  ({r['share']:.0%})" for r in fs)
+              or "no complete days")
+        print(f"Model output; complete days whose lowest hourly temperature is at or below {args.below:g} C. "
+              "Plain default threshold, not an official frost definition.")
         return 0
     if args.cmd == "cold":
         cs = extremes.coldest_days(con)

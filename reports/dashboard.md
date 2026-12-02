@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-02 12:04 UTC.
+Generated 2026-12-02 15:03 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-02 | 5.02 | 0.5 | 10.5 | 0.0 | 17.4 | 24 |
-| New York | 2026-12-02 | 4.23 | 0.4 | 8.7 | 0.0 | 8.4 | 24 |
-| Newark | 2026-12-02 | 4.08 | 0.0 | 9.3 | 0.0 | 7.5 | 24 |
-| San Francisco | 2026-12-02 | 12.6 | 10.3 | 16.4 | 0.0 | 16.9 | 24 |
+| Chicago | 2026-12-02 | 4.69 | 0.3 | 9.7 | 0.0 | 14.5 | 24 |
+| New York | 2026-12-02 | 4.17 | 0.9 | 8.2 | 0.0 | 8.0 | 24 |
+| Newark | 2026-12-02 | 4.07 | 0.3 | 9.0 | 0.0 | 7.7 | 24 |
+| San Francisco | 2026-12-02 | 12.87 | 10.7 | 16.7 | 0.0 | 17.7 | 24 |
 | Chicago | 2026-12-01 | 2.39 | -0.5 | 6.6 | 0.0 | 15.0 | 24 |
 | New York | 2026-12-01 | 6.04 | 3.3 | 9.8 | 0.0 | 15.1 | 24 |
 | Newark | 2026-12-01 | 6.2 | 3.4 | 10.2 | 0.0 | 14.7 | 24 |
@@ -43,7 +43,7 @@ Hours at or above 30C / at or below 0C and degree-hours beyond each threshold. I
 | --- | ---: | ---: | ---: | ---: |
 | Chicago | 0 | 38 | 0.0 | 26.4 |
 | New York | 0 | 3 | 0.0 | 0.2 |
-| Newark | 0 | 4 | 0.0 | 0.8 |
+| Newark | 0 | 3 | 0.0 | 0.8 |
 | San Francisco | 0 | 0 | 0.0 | 0.0 |
 
 ## Unusual days
@@ -86,10 +86,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | --- |
-| Chicago | 2026-12-02 07:04:31.324822 | 0.0 | 0 | 2026-12-02 23:00:00 |
-| New York | 2026-12-02 07:04:31.324822 | 0.0 | 0 | 2026-12-02 23:00:00 |
-| Newark | 2026-12-02 07:04:31.324822 | 0.0 | 0 | 2026-12-02 23:00:00 |
-| San Francisco | 2026-12-02 07:04:31.324822 | 0.0 | 0 | 2026-12-02 23:00:00 |
+| Chicago | 2026-12-02 10:03:44.584918 | 0.0 | 0 | 2026-12-02 23:00:00 |
+| New York | 2026-12-02 10:03:44.584918 | 0.0 | 0 | 2026-12-02 23:00:00 |
+| Newark | 2026-12-02 10:03:44.584918 | 0.0 | 0 | 2026-12-02 23:00:00 |
+| San Francisco | 2026-12-02 10:03:44.584918 | 0.0 | 0 | 2026-12-02 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
