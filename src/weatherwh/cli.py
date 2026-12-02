@@ -128,3 +128,8 @@ def main(argv=None, con=None) -> int:
           or "no days over the illustrative thresholds")
     print("Illustrative thresholds, not official weather alerts.")
     return 0
+
+
+if __name__ == "__main__":  # python -m weatherwh.cli --db data/warehouse.duckdb freeze
+    import sys
+    sys.exit(main())

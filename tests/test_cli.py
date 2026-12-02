@@ -46,3 +46,22 @@ def test_dry_subcommand_prints_streaks_and_caveat(capsys):
     assert cli.main(["dry"], con=con) == 0
     out = capsys.readouterr().out
     assert "New York" in out and "3 days" in out and "1 mm/day" in out and "same illustrative cutoff" in out
+
+
+def test_freeze_through_the_documented_script_entry_point(tmp_path):
+    """Runs `python scripts/query.py freeze` as a subprocess against a temp database:
+    real argv handling, nonempty output and exit status 0."""
+    import subprocess, sys, datetime as dt
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)
+    warehouse.refresh(con, [{"city": "Chicago", "hour": t0, "ingested_at": t0, "temperature_2m": -2.0,
+                             "precipitation": 0.0, "wind_speed_10m": 5.0}])
+    con.close()
+    for cmd in (["scripts/query.py", "--db", str(db), "freeze"], ["-m", "weatherwh.cli", "--db", str(db), "freeze"]):
+        r = subprocess.run([sys.executable, *cmd], cwd=root, capture_output=True, text=True,
+                           env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+        assert r.returncode == 0, r.stderr
+        assert "Chicago" in r.stdout and "1 of 1" in r.stdout and "frost definition" in r.stdout

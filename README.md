@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # also: latest, severe (read-only)
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, dd, freeze
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 
@@ -61,17 +61,17 @@ laptop in seconds.
 
 `scripts/safe_commit.sh "message"` runs the test suite and commits only if it passes (fail-closed: a failing test, a collection error or no passing tests blocks the commit). It does not push.
 
-`weather-query dry` lists each city's longest run of complete days under 1 mm precipitation (model output; the same illustrative cutoff as the dashboard's dry-day streaks).
+`python scripts/query.py dry` lists each city's longest run of complete days under 1 mm precipitation (model output; the same illustrative cutoff as the dashboard's dry-day streaks).
 
-`weather-query swings` shows the largest day-to-day changes in average temperature between consecutive complete days (model output, no threshold).
+`python scripts/query.py swings` shows the largest day-to-day changes in average temperature between consecutive complete days (model output, no threshold).
 
-`weather-query wet3` shows each city's wettest three consecutive complete days (model output, no threshold).
+`python scripts/query.py wet3` shows each city's wettest three consecutive complete days (model output, no threshold).
 
-`weather-query windy` lists the complete city-days with the highest peak hourly wind (model output, no threshold).
-`weather-query cold` lists the complete city-days with the lowest hourly temperature (model output, no frost threshold).
-`weather-query monthly` gives per city and month: complete-day count, mean daily temperature, total rain and peak wind. A month with few days is partial.
+`python scripts/query.py windy` lists the complete city-days with the highest peak hourly wind (model output, no threshold).
+`python scripts/query.py cold` lists the complete city-days with the lowest hourly temperature (model output, no frost threshold).
+`python scripts/query.py monthly` gives per city and month: complete-day count, mean daily temperature, total rain and peak wind. A month with few days is partial.
 
-`weather-query freeze [--below C]` counts complete days per city whose lowest hourly temperature is at or below the threshold (default 0 C, a plain default and not an official frost definition), with the share of complete days. Useful as a cold-exposure input for claims or clinic-demand studies.
-`weather-query dd [--base 18]` sums heating and cooling degree days per city from daily average model temperature. The base is an illustrative choice and the average is a coarse proxy.
+`python scripts/query.py freeze [--below C]` counts complete days per city whose lowest hourly temperature is at or below the threshold (default 0 C, a plain default and not an official frost definition), with the share of complete days. Useful as a cold-exposure input for claims or clinic-demand studies.
+`python scripts/query.py dd [--base 18]` sums heating and cooling degree days per city from daily average model temperature. The base is an illustrative choice and the average is a coarse proxy.
 
-`weather-query range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).
+`python scripts/query.py range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).
