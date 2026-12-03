@@ -187,6 +187,26 @@ def freezing_days(con, threshold_c: float = 0.0, now_utc: dt.datetime | None = N
     return out
 
 
+def hot_days(con, threshold_c: float = 30.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days whose highest hourly temperature is at or above
+    threshold_c, the complete days counted and the share. A simple heat exposure
+    count (for example for heat-related claim or clinic demand studies). 30 C is
+    a plain default, not an official heat-alert definition, and hourly model
+    temperature is not a heat index. In-progress days and days without a
+    maximum are excluded. Sorted by hot days (most first), then city."""
+    rows = con.execute("SELECT city, day, max_temp_c FROM mart_daily_city WHERE max_temp_c IS NOT NULL").fetchall()
+    agg: dict[str, list[int]] = {}
+    for city, day, t in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        a = agg.setdefault(city, [0, 0])
+        a[0] += t >= threshold_c
+        a[1] += 1
+    out = [{"city": c, "hot_days": h, "days": n, "share": round(h / n, 4)} for c, (h, n) in agg.items()]
+    out.sort(key=lambda r: (-r["hot_days"], r["city"]))
+    return out
+
+
 def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: complete days with at least `wet_mm` of model-output rain, the
     complete days counted and the share. The 1 mm default matches the dry-day

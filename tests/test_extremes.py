@@ -628,3 +628,28 @@ def test_wetdays_through_script_entry_point(tmp_path):
     r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "wetdays"], cwd=root, capture_output=True, text=True,
                        env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert r.returncode == 0 and "Chicago" in r.stdout and "1 of 1" in r.stdout and "Illustrative cutoff" in r.stdout
+
+
+def test_hot_days_counts_complete_days_at_or_above_threshold_and_cli_entry_point(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    t0 = dt.datetime(2026, 7, 1)
+    def rows(city, temps):
+        return [{"city": city, "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": t,
+                 "precipitation": 0.0, "wind_speed_10m": 5.0} for d, t in enumerate(temps)]
+    con = warehouse.connect(":memory:")
+    warehouse.refresh(con, rows("Phoenix", [41.0, 30.0, 29.9, 35.0]) + rows("Oslo", [15.0]))
+    out = extremes.hot_days(con, now_utc=dt.datetime(2026, 9, 1))
+    assert out[0] == {"city": "Phoenix", "hot_days": 3, "days": 4, "share": 0.75}
+    assert out[1] == {"city": "Oslo", "hot_days": 0, "days": 1, "share": 0.0}
+    assert extremes.hot_days(con, threshold_c=40, now_utc=dt.datetime(2026, 9, 1))[0]["hot_days"] == 1
+    assert extremes.hot_days(con, now_utc=dt.datetime(2026, 7, 1)) == []
+    root = Path(__file__).resolve().parents[1]
+    db = tmp_path / "w.duckdb"
+    c2 = warehouse.connect(str(db))
+    warehouse.refresh(c2, rows("Phoenix", [41.0]))
+    c2.close()
+    r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "hotdays", "--above", "35"], cwd=root,
+                       capture_output=True, text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert r.returncode == 0 and "Phoenix" in r.stdout and "1 of 1" in r.stdout and "not an official heat-alert" in r.stdout
