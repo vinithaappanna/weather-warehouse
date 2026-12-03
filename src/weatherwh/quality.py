@@ -197,9 +197,28 @@ def check_stuck_temperatures(con, min_run_hours: int = 12) -> list[str]:
     return issues
 
 
+def check_mart_consistency(con, tol: float = 0.01) -> list[str]:
+    """Internal consistency of mart_daily_city, the table the dashboard and every
+    query read: min <= avg <= max temperature (within `tol`), non-negative rain,
+    and hours_observed between 1 and 24. A violation means the mart and the
+    staged hours disagree, or the aggregation changed. Rows with NULLs in a
+    compared column are skipped for that comparison."""
+    rows = con.execute(
+        "SELECT city, day, min_temp_c, avg_temp_c, max_temp_c, total_precip_mm, hours_observed FROM mart_daily_city").fetchall()
+    issues = []
+    for city, day, lo, avg, hi, rain, hrs in rows:
+        if None not in (lo, avg, hi) and not (lo - tol <= avg <= hi + tol):
+            issues.append(f"{city} {day}: avg {avg} outside min {lo} / max {hi}")
+        if rain is not None and rain < 0:
+            issues.append(f"{city} {day}: negative rain total {rain}")
+        if hrs is not None and not 1 <= hrs <= 24:
+            issues.append(f"{city} {day}: hours_observed {hrs} not in 1..24")
+    return issues
+
+
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
-                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_city_sync, check_full_days, check_temperature_jumps, check_stuck_temperatures):
+                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_city_sync, check_full_days, check_temperature_jumps, check_stuck_temperatures, check_mart_consistency):
         issues.extend(check(con))
     return issues

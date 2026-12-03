@@ -316,3 +316,16 @@ def test_city_sync_check_flags_a_lagging_city_only():
     assert quality.check_city_sync(one) == []              # a single city has nothing to compare with
     con.close()
     one.close()
+
+
+def test_mart_consistency_flags_corrupted_aggregates_and_is_wired_into_run_all(con):
+    warehouse.refresh(con, make_rows(hours=24))
+    assert quality.check_mart_consistency(con) == []
+    con.execute("UPDATE mart_daily_city SET avg_temp_c = max_temp_c + 5")
+    out = quality.check_mart_consistency(con)
+    assert len(out) == 1 and "outside min" in out[0]
+    assert any("outside min" in i for i in quality.run_all(con))
+    warehouse.refresh(con, make_rows(hours=24))
+    con.execute("UPDATE mart_daily_city SET total_precip_mm = -1, hours_observed = 30")
+    out = quality.check_mart_consistency(con)
+    assert any("negative rain" in i for i in out) and any("not in 1..24" in i for i in out)
