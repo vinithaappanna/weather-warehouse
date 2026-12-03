@@ -653,3 +653,28 @@ def test_hot_days_counts_complete_days_at_or_above_threshold_and_cli_entry_point
     r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "hotdays", "--above", "35"], cwd=root,
                        capture_output=True, text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert r.returncode == 0 and "Phoenix" in r.stdout and "1 of 1" in r.stdout and "not an official heat-alert" in r.stdout
+
+
+def test_coverage_counts_complete_in_progress_and_gaps(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    t0 = dt.datetime(2026, 7, 1)
+
+    def rows(city, offsets):
+        return [{"city": city, "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 20.0,
+                 "precipitation": 0.0, "wind_speed_10m": 5.0} for d in offsets]
+    con = warehouse.connect(":memory:")
+    warehouse.refresh(con, rows("Oslo", [0, 1, 4]) + rows("Rome", [2]))
+    out = extremes.coverage(con, now_utc=dt.datetime(2026, 9, 1))
+    assert out[0] == {"city": "Oslo", "days": 3, "complete": 3, "in_progress": 0, "first": "2026-07-01", "last": "2026-07-05", "missing_days": 2}
+    assert out[1]["city"] == "Rome" and out[1]["missing_days"] == 0
+    assert extremes.coverage(con, now_utc=dt.datetime(2026, 7, 1))[0]["in_progress"] >= 1
+    root = Path(__file__).resolve().parents[1]
+    db = tmp_path / "c.duckdb"
+    c2 = warehouse.connect(str(db))
+    warehouse.refresh(c2, rows("Oslo", [0, 3]))
+    c2.close()
+    r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "coverage"], cwd=root,
+                       capture_output=True, text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert r.returncode == 0 and "Oslo" in r.stdout and "missing 2" in r.stdout

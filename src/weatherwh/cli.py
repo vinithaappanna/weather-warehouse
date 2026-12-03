@@ -55,6 +55,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("range")
     sub.add_parser("cold")
     sub.add_parser("monthly")
+    sub.add_parser("coverage")
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=float, default=30.0)
     wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=float, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=float, default=0.0)
@@ -87,6 +88,12 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2} days  avg {r['avg_temp_c']}C  rain {r['total_precip_mm']} mm  "
                         f"peak wind {r['peak_wind_kmh']} km/h" for r in ms) or "no complete days")
         print("Model output over complete days; a month with few days is partial.")
+        return 0
+    if args.cmd == "coverage":
+        cv = extremes.coverage(con)
+        print("\n".join(f"{r['city']:<14} {r['days']:>3} days ({r['complete']} complete, {r['in_progress']} in progress)  "
+                        f"{r['first']} to {r['last']}  missing {r['missing_days']}" for r in cv) or "no days in the mart")
+        print("Counts days in the mart; every other view uses complete days only. Missing days are calendar gaps inside the span.")
         return 0
     if args.cmd == "hotdays":
         hs = extremes.hot_days(con, args.above)

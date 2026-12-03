@@ -269,3 +269,22 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
              "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
              "total_precip_mm": round(a["rain"], 1), "peak_wind_kmh": a["wind"]}
             for (c, m), a in sorted(agg.items())]
+
+
+def coverage(con, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: days in the mart, how many are complete versus in progress, first and
+    last day, and the number of calendar days missing between first and last. Tells a
+    reader how much history sits behind the other views (every share and count is over
+    complete days only). Sorted by city."""
+    rows = con.execute("SELECT city, day FROM mart_daily_city").fetchall()
+    by: dict[str, list] = {}
+    for city, day in rows:
+        by.setdefault(city, []).append(day)
+    out = []
+    for city in sorted(by):
+        days = sorted(by[city])
+        span = (days[-1] - days[0]).days + 1
+        complete = sum(day_status(city, d, now_utc) == "complete" for d in days)
+        out.append({"city": city, "days": len(days), "complete": complete, "in_progress": len(days) - complete,
+                    "first": str(days[0]), "last": str(days[-1]), "missing_days": span - len(days)})
+    return out
