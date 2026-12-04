@@ -68,7 +68,15 @@ def main(argv=None, con=None) -> int:
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
-        con = duckdb.connect(args.db, read_only=True)
+        try:
+            con = duckdb.connect(args.db, read_only=True)
+        except duckdb.Error:
+            print(f"no warehouse at {args.db}: run python scripts/daily_update.py first")
+            return 1
+    has_mart = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'mart_daily_city'").fetchall()[0][0]
+    if not has_mart:
+        print("the warehouse has no mart_daily_city table yet: run python scripts/daily_update.py first")
+        return 1
     if args.cmd == "city":
         rows = city_history(con, args.name, args.days)
         print(_fmt(rows))

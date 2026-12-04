@@ -691,3 +691,20 @@ def test_every_cli_command_is_documented():
     assert len(names) >= 14 and "coverage" in names
     assert not [c for c in names if c not in cli.__doc__], "missing from cli.py docstring"
     assert not [c for c in names if c not in readme], "missing from README"
+
+
+def test_every_query_command_reports_an_empty_or_missing_warehouse_instead_of_crashing(tmp_path, capsys):
+    """Regression: on a fresh warehouse (no mart table) or a missing db file every command raised a
+    raw DuckDB exception. Now they print what to do and exit 1."""
+    import re
+    from pathlib import Path
+    from weatherwh import cli, warehouse
+    src = Path(cli.__file__).read_text()
+    names = sorted(set(re.findall(r'add_parser\("(\w+)"\)', src)))
+    argv_for = {"city": ["city", "Oslo"]}
+    empty = warehouse.connect(":memory:")
+    for c in names:
+        assert cli.main(argv_for.get(c, [c]), con=empty) == 1, c
+        assert "daily_update.py" in capsys.readouterr().out, c
+    assert cli.main(["--db", str(tmp_path / "nope.duckdb"), "latest"]) == 1
+    assert "no warehouse" in capsys.readouterr().out
