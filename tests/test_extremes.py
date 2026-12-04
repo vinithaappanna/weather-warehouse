@@ -708,3 +708,21 @@ def test_every_query_command_reports_an_empty_or_missing_warehouse_instead_of_cr
         assert "daily_update.py" in capsys.readouterr().out, c
     assert cli.main(["--db", str(tmp_path / "nope.duckdb"), "latest"]) == 1
     assert "no warehouse" in capsys.readouterr().out
+
+
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize("argv", [["city", "Newark", "--days=-3"], ["city", "Newark", "--days=0"],
+                                   ["hotdays", "--above=nan"], ["hotdays", "--above=inf"],
+                                   ["wetdays", "--mm=nan"], ["wetdays", "--mm=-1"],
+                                   ["freeze", "--below=nan"], ["dd", "--base=nan"], ["dd", "--base=inf"],
+                                   ["dd", "--base=abc"]])
+def test_numeric_options_reject_nan_inf_negative_and_non_numbers(argv, capsys):
+    """Regression: city --days=-3 crashed in DuckDB (negative LIMIT); nan/inf thresholds ran and
+    printed plausible all-zero or all-days answers; --mm=-1 counted every day as wet."""
+    from weatherwh import cli, warehouse
+    with _pytest.raises(SystemExit) as e:
+        cli.main(argv, con=warehouse.connect(":memory:"))
+    assert e.value.code == 2
+    assert "usage" in capsys.readouterr().err

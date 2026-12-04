@@ -46,11 +46,41 @@ def _fmt(rows: list[dict]) -> str:
         for r in rows)
 
 
+def _finite(text: str) -> float:
+    """argparse type: a finite number. nan and inf used to be accepted and gave plausible-looking
+    all-zero or all-days answers."""
+    import math
+    try:
+        v = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number") from None
+    if not math.isfinite(v):
+        raise argparse.ArgumentTypeError(f"must be a finite number, got {text}")
+    return v
+
+
+def _non_negative(text: str) -> float:
+    v = _finite(text)
+    if v < 0:
+        raise argparse.ArgumentTypeError(f"must be 0 or more, got {text}")
+    return v
+
+
+def _positive_int(text: str) -> int:
+    try:
+        v = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a whole number") from None
+    if v < 1:
+        raise argparse.ArgumentTypeError(f"must be 1 or more, got {v}")
+    return v
+
+
 def main(argv=None, con=None) -> int:
     ap = argparse.ArgumentParser(prog="weather-query")
     ap.add_argument("--db", default="data/warehouse.duckdb")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("city"); c.add_argument("name"); c.add_argument("--days", type=int, default=7)
+    c = sub.add_parser("city"); c.add_argument("name"); c.add_argument("--days", type=_positive_int, default=7)
     sub.add_parser("latest")
     sub.add_parser("severe")
     sub.add_parser("dry")
@@ -61,10 +91,10 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("cold")
     sub.add_parser("monthly")
     sub.add_parser("coverage")
-    hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=float, default=30.0)
-    wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=float, default=1.0)
-    fz = sub.add_parser("freeze"); fz.add_argument("--below", type=float, default=0.0)
-    dd = sub.add_parser("dd"); dd.add_argument("--base", type=float, default=18.0)
+    hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
+    wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=_non_negative, default=1.0)
+    fz = sub.add_parser("freeze"); fz.add_argument("--below", type=_finite, default=0.0)
+    dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
     if con is None:
         import duckdb
