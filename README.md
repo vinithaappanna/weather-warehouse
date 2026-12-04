@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, dd, freeze
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, dd, freeze, hotdays, wetdays, coverage
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 
@@ -79,3 +79,5 @@ laptop in seconds.
 `python scripts/query.py dd [--base 18]` sums heating and cooling degree days per city from daily average model temperature. The base is an illustrative choice and the average is a coarse proxy.
 
 `python scripts/query.py range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).
+
+`python scripts/query.py coverage` shows per city how many days the mart holds, how many are complete versus in progress, the first and last day, and calendar days missing in between. Every other view counts complete days only, so this is the history behind them.

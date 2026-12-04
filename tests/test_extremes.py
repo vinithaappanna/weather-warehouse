@@ -678,3 +678,16 @@ def test_coverage_counts_complete_in_progress_and_gaps(tmp_path):
     r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "coverage"], cwd=root,
                        capture_output=True, text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert r.returncode == 0 and "Oslo" in r.stdout and "missing 2" in r.stdout
+
+
+def test_every_cli_command_is_documented():
+    """Doc-drift guard: a view added to the CLI must appear in its docstring and the README."""
+    import re
+    from pathlib import Path
+    from weatherwh import cli
+    src = Path(cli.__file__).read_text()
+    names = sorted(set(re.findall(r'add_parser\("(\w+)"\)', src)))
+    readme = (Path(cli.__file__).resolve().parents[2] / "README.md").read_text()
+    assert len(names) >= 14 and "coverage" in names
+    assert not [c for c in names if c not in cli.__doc__], "missing from cli.py docstring"
+    assert not [c for c in names if c not in readme], "missing from README"

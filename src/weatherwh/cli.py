@@ -1,5 +1,10 @@
 """Read-only query CLI over the daily mart: city history, severe days, latest.
 
+  python scripts/query.py city Chicago --days 5 | latest | severe
+  dry | swings | wet3 | windy | range | cold | monthly      (complete-day views, model output)
+  hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
+  coverage     (days, complete vs in progress, first/last day and calendar gaps per city)
+
 Day status is shown so in-progress days (which include forecast hours) are
 never mistaken for completed observed totals. Thresholds are illustrative."""
 from __future__ import annotations
