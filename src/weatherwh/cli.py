@@ -3,6 +3,7 @@
   python scripts/query.py city Chicago --days 5 | latest | severe
   dry | swings | wet3 | windy | range | cold | monthly      (complete-day views, model output)
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
+  unusual [--z 2.0]   (complete days far from their city's own mean, screening only)
   coverage     (days, complete vs in progress, first/last day and calendar gaps per city)
 
 Day status is shown so in-progress days (which include forecast hours) are
@@ -85,6 +86,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("severe")
     sub.add_parser("dry")
     sub.add_parser("swings")
+    un = sub.add_parser("unusual"); un.add_argument("--z", type=_finite, default=2.0)
     sub.add_parser("wet3")
     sub.add_parser("windy")
     sub.add_parser("range")
@@ -178,6 +180,17 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['total_mm']:>6.1f} mm ({r['start']} to {r['end']})" for r in ws)
               or "no three consecutive complete days")
         print("Model output; wettest three consecutive complete days per city.")
+        return 0
+    if args.cmd == "unusual":
+        if args.z <= 0:
+            print("--z must be above 0")
+            return 2
+        rows_u = extremes.unusual_temp_days(con, args.z)
+        print("\n".join(f"{r['city']:<14} {r['day']} avg {r['avg_temp_c']}C vs city mean {r['city_mean_c']}C  z {r['z']:+.2f}"
+                        f"  ({r['days_in_window']} days)" for r in rows_u)
+              or f"no complete day is {args.z:g} or more standard deviations from its city's mean")
+        print("Model output; screening on a short window using the window's own mean and spread, so a seasonal trend "
+              "alone can create large z-scores. Not a climate anomaly.")
         return 0
     if args.cmd == "swings":
         sw = extremes.biggest_temp_swings(con)

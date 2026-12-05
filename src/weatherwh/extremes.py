@@ -288,3 +288,36 @@ def coverage(con, now_utc: dt.datetime | None = None) -> list[dict]:
         out.append({"city": city, "days": len(days), "complete": complete, "in_progress": len(days) - complete,
                     "first": str(days[0]), "last": str(days[-1]), "missing_days": span - len(days)})
     return out
+
+
+def unusual_temp_days(con, z: float = 2.0, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Complete days whose average temperature is at least `z` sample standard deviations from the
+    same city's mean over the complete days in the warehouse. Cities with fewer than `min_days`
+    complete days, or no spread, are skipped. A screening view on a short window: a seasonal trend
+    across the window also produces large z-scores at its ends, and the mean and spread are the
+    window's own, not a climate normal. Sorted by |z| (largest first), then city, then day."""
+    import math
+    import statistics
+    if not math.isfinite(z) or z <= 0:
+        raise ValueError("z must be a finite number above 0")
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
+    by_city: dict[str, list[tuple]] = {}
+    for city, day, temp in rows:
+        if temp is not None and day_status(city, day, now_utc) == "complete":
+            by_city.setdefault(city, []).append((day, temp))
+    out = []
+    for city, series in by_city.items():
+        if len(series) < min_days:
+            continue
+        temps = [t for _, t in series]
+        sd = statistics.stdev(temps)
+        if sd == 0:
+            continue
+        mean = statistics.fmean(temps)
+        for day, t in series:
+            score = (t - mean) / sd
+            if abs(score) >= z:
+                out.append({"city": city, "day": day, "avg_temp_c": round(t, 2), "city_mean_c": round(mean, 2),
+                            "z": round(score, 2), "days_in_window": len(series)})
+    out.sort(key=lambda r: (-abs(r["z"]), r["city"], r["day"]))
+    return out

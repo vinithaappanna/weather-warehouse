@@ -63,6 +63,8 @@ laptop in seconds.
 
 `python scripts/query.py dry` lists each city's longest run of complete days under 1 mm precipitation (model output; the same illustrative cutoff as the dashboard's dry-day streaks).
 
+`python scripts/query.py unusual [--z 2.0]` lists complete days whose average temperature is at least z sample standard deviations from the same city's mean over the warehouse's complete days (cities need 14 or more). It uses the window's own mean and spread, so a seasonal trend alone can produce large z-scores at the ends of the window; it is a screening view, not a climate anomaly.
+
 `python scripts/query.py swings` shows the largest day-to-day changes in average temperature between consecutive complete days (model output, no threshold).
 
 `python scripts/query.py wet3` shows each city's wettest three consecutive complete days (model output, no threshold).

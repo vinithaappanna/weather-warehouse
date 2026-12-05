@@ -741,3 +741,44 @@ def test_city_lookup_trims_spaces_and_unknown_city_lists_the_known_ones(capsys):
     assert cli.main(["city", "Atlantis"], con=con) == 1
     out = capsys.readouterr().out
     assert "'Atlantis'" in out and "Newark, Oslo" in out
+
+
+def _load_temps(con, city, temps):
+    rows = [{"city": city, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": t,
+             "precipitation": 0.0, "wind_speed_10m": 5.0} for d, t in enumerate(temps)]
+    warehouse.refresh(con, rows)
+
+
+def test_unusual_temp_days_scores_against_the_cities_own_window():
+    con = warehouse.connect(":memory:")
+    temps = [10.0] * 19 + [20.0]                      # one hot day among 20
+    _load_temps(con, "A", temps)
+    out = extremes.unusual_temp_days(con, z=2.0, now_utc=dt.datetime(2030, 1, 1))
+    assert len(out) == 1 and out[0]["day"] == (T0 + dt.timedelta(days=19)).date() and out[0]["z"] > 4
+    assert out[0]["days_in_window"] == 20 and out[0]["city_mean_c"] == 10.5
+    assert extremes.unusual_temp_days(con, z=5.0, now_utc=dt.datetime(2030, 1, 1)) == []
+    con.close()
+
+
+def test_unusual_temp_days_skips_short_and_flat_windows_and_rejects_bad_z():
+    import pytest
+    con = warehouse.connect(":memory:")
+    _load_temps(con, "Short", [1.0] * 5 + [30.0])                   # fewer than 14 days: skipped
+    _load_temps(con, "Flat", [12.0] * 20)                           # no spread: skipped
+    assert extremes.unusual_temp_days(con, now_utc=dt.datetime(2030, 1, 1)) == []
+    for bad in (0, -1, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            extremes.unusual_temp_days(con, z=bad)
+    con.close()
+
+
+def test_unusual_cli_command_runs_and_rejects_non_positive_z(capsys):
+    import pytest
+    from weatherwh import cli
+    con = warehouse.connect(":memory:")
+    _load_temps(con, "A", [10.0] * 19 + [20.0])
+    assert cli.main(["unusual", "--z", "2"], con=con) == 0
+    assert "screening" in capsys.readouterr().out
+    assert cli.main(["unusual", "--z=-1"], con=con) == 2
+    with pytest.raises(SystemExit):
+        cli.main(["unusual", "--z=nan"], con=con)
