@@ -108,9 +108,13 @@ def main(argv=None, con=None) -> int:
         print("the warehouse has no mart_daily_city table yet: run python scripts/daily_update.py first")
         return 1
     if args.cmd == "city":
-        rows = city_history(con, args.name, args.days)
+        rows = city_history(con, args.name.strip(), args.days)
+        if not rows:
+            known = [r[0] for r in con.execute("SELECT DISTINCT city FROM mart_daily_city ORDER BY city").fetchall()]
+            print(f"no rows for city {args.name.strip()!r}; the warehouse holds: {', '.join(known)}")
+            return 1
         print(_fmt(rows))
-        return 0 if rows else 1
+        return 0
     if args.cmd == "latest":
         print(_fmt(latest_by_city(con)))
         return 0

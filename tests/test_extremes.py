@@ -726,3 +726,18 @@ def test_numeric_options_reject_nan_inf_negative_and_non_numbers(argv, capsys):
         cli.main(argv, con=warehouse.connect(":memory:"))
     assert e.value.code == 2
     assert "usage" in capsys.readouterr().err
+
+
+def test_city_lookup_trims_spaces_and_unknown_city_lists_the_known_ones(capsys):
+    """Regression: ' Newark ' found nothing, and an unknown city printed a bare 'no rows'."""
+    from weatherwh import cli, warehouse
+    con = warehouse.connect(":memory:")
+    con.execute("CREATE TABLE mart_daily_city (city VARCHAR, day DATE, avg_temp_c DOUBLE, min_temp_c DOUBLE, "
+                "max_temp_c DOUBLE, total_precip_mm DOUBLE, max_wind_kmh DOUBLE)")
+    con.execute("INSERT INTO mart_daily_city VALUES ('Newark', DATE '2026-11-01', 10, 5, 15, 0, 10), "
+                "('Oslo', DATE '2026-11-01', 1, -2, 3, 0, 20)")
+    assert cli.main(["city", " newark "], con=con) == 0
+    assert "Newark" in capsys.readouterr().out
+    assert cli.main(["city", "Atlantis"], con=con) == 1
+    out = capsys.readouterr().out
+    assert "'Atlantis'" in out and "Newark, Oslo" in out
