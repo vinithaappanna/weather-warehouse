@@ -3,6 +3,7 @@
   python scripts/query.py city Chicago --days 5 | latest | severe
   dry | swings | wet3 | windy | range | cold | monthly      (complete-day views, model output)
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
+  hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   unusual [--z 2.0]   (complete days far from their city's own mean, screening only)
   coverage     (days, complete vs in progress, first/last day and calendar gaps per city)
 
@@ -94,6 +95,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("monthly")
     sub.add_parser("coverage")
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
+    hs = sub.add_parser("hotstreak"); hs.add_argument("--above", type=_finite, default=30.0)
     wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=_non_negative, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=_finite, default=0.0)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
@@ -150,6 +152,13 @@ def main(argv=None, con=None) -> int:
               or "no complete days")
         print(f"Model output; complete days whose highest hourly temperature is at or above {args.above:g} C. "
               "Plain default threshold, not an official heat-alert definition or a heat index.")
+        return 0
+    if args.cmd == "hotstreak":
+        hst = extremes.longest_hot_streaks(con, args.above)
+        print("\n".join(f"{r['city']:<14} {r['days']} days ({r['start']} to {r['end']})" for r in hst)
+              or f"no complete days at or above {args.above:g} C")
+        print(f"Model output; consecutive complete days whose highest hourly temperature is at or above "
+              f"{args.above:g} C. Plain threshold, not an official heat-wave definition.")
         return 0
     if args.cmd == "wetdays":
         ws = extremes.wet_day_share(con, args.mm)

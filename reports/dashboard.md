@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-05 15:03 UTC.
+Generated 2026-12-05 20:03 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-05 | 10.48 | 9.1 | 12.4 | 0.4 | 15.3 | 24 |
-| New York | 2026-12-05 | 13.71 | 8.9 | 18.3 | 7.6 | 15.0 | 24 |
-| Newark | 2026-12-05 | 13.83 | 8.8 | 18.6 | 2.9 | 15.1 | 24 |
-| San Francisco | 2026-12-05 | 9.82 | 6.4 | 14.7 | 0.0 | 9.9 | 24 |
+| Chicago | 2026-12-05 | 10.13 | 8.1 | 12.4 | 0.0 | 15.3 | 24 |
+| New York | 2026-12-05 | 13.53 | 8.4 | 18.4 | 7.6 | 14.7 | 24 |
+| Newark | 2026-12-05 | 13.66 | 8.2 | 18.7 | 2.9 | 16.7 | 24 |
+| San Francisco | 2026-12-05 | 9.53 | 6.3 | 13.5 | 0.0 | 12.0 | 24 |
 | Chicago | 2026-12-04 | 10.77 | 8.4 | 12.5 | 3.3 | 22.7 | 24 |
 | New York | 2026-12-04 | 11.34 | 6.7 | 15.5 | 0.4 | 15.8 | 24 |
 | Newark | 2026-12-04 | 11.35 | 6.3 | 15.9 | 0.0 | 16.0 | 24 |
@@ -69,7 +69,7 @@ Model output in mm over the window; the current day includes forecast hours.
 | San Francisco | 146.3 | 14 |
 | Newark | 92.2 | 5 |
 | New York | 86.1 | 5 |
-| Chicago | 46.8 | 9 |
+| Chicago | 46.4 | 9 |
 
 ## City leaders, 2026-12-04 (latest day complete in every city)
 
@@ -86,10 +86,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | --- |
-| Chicago | 2026-12-05 10:03:41.939572 | 0.0 | 0 | 2026-12-05 23:00:00 |
-| New York | 2026-12-05 10:03:41.939572 | 0.0 | 0 | 2026-12-05 23:00:00 |
-| Newark | 2026-12-05 10:03:41.939572 | 0.0 | 0 | 2026-12-05 23:00:00 |
-| San Francisco | 2026-12-05 10:03:41.939572 | 0.0 | 0 | 2026-12-05 23:00:00 |
+| Chicago | 2026-12-05 15:03:57.135858 | 0.0 | 0 | 2026-12-05 23:00:00 |
+| New York | 2026-12-05 15:03:57.135858 | 0.0 | 0 | 2026-12-05 23:00:00 |
+| Newark | 2026-12-05 15:03:57.135858 | 0.0 | 0 | 2026-12-05 23:00:00 |
+| San Francisco | 2026-12-05 15:03:57.135858 | 0.0 | 0 | 2026-12-05 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 

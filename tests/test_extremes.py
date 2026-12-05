@@ -782,3 +782,39 @@ def test_unusual_cli_command_runs_and_rejects_non_positive_z(capsys):
     assert cli.main(["unusual", "--z=-1"], con=con) == 2
     with pytest.raises(SystemExit):
         cli.main(["unusual", "--z=nan"], con=con)
+
+
+def load_temps(con, spec):
+    """spec: (city, day_offset, temperature_c); no precip or wind, one row at hour 0."""
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 0.0}
+            for c, d, t in spec]
+    warehouse.refresh(con, rows)
+
+
+def test_longest_hot_streaks_runs_gaps_and_threshold():
+    con = warehouse.connect(":memory:")
+    load_temps(con, [("A", 0, 31.0), ("A", 1, 32.0), ("A", 2, 10.0), ("A", 3, 35.0),
+                     ("B", 0, 33.0), ("B", 2, 34.0)])      # B: day 1 missing, breaks the run
+    out = extremes.longest_hot_streaks(con, 30.0)
+    assert [(r["city"], r["days"], str(r["start"]), str(r["end"])) for r in out] == [
+        ("A", 2, "2026-11-01", "2026-11-02"),               # day-3 single does not beat the 2-day run
+        ("B", 1, "2026-11-01", "2026-11-01")]               # ties keep the earliest run
+    assert extremes.longest_hot_streaks(con, 36.0) == []
+    con.close()
+
+
+def test_longest_hot_streaks_threshold_is_inclusive_and_excludes_in_progress():
+    con = warehouse.connect(":memory:")
+    today = extremes.city_today("A")
+    spec = [("A", today - dt.timedelta(days=3), 29.9), ("A", today - dt.timedelta(days=2), 30.0), ("A", today - dt.timedelta(days=1), 30.0)]
+    rows = [{"city": c, "hour": dt.datetime.combine(d, dt.time(12)), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 0.0}
+            for c, d, t in spec]
+    rows.append({"city": "A", "hour": dt.datetime.combine(today, dt.time(12)), "ingested_at": T0,
+                 "temperature_2m": 40.0, "precipitation": 0.0, "wind_speed_10m": 0.0})
+    warehouse.refresh(con, rows)                            # two complete days at exactly 30 C, then an in-progress day at 40 C
+    out = extremes.longest_hot_streaks(con, 30.0)
+    assert [(r["days"], str(r["start"]), str(r["end"])) for r in out] == [
+        (2, str(today - dt.timedelta(days=2)), str(today - dt.timedelta(days=1)))]
+    con.close()

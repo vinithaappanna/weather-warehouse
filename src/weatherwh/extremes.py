@@ -85,6 +85,33 @@ def longest_dry_streaks(con, now_utc: dt.datetime | None = None) -> list[dict]:
     return sorted(best.values(), key=lambda r: (-r["days"], r["city"]))
 
 
+def longest_hot_streaks(con, threshold_c: float = 30.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Longest run of consecutive complete days with max_temp_c at or above
+    threshold_c, per city (model output; in-progress days are excluded and a
+    missing day ends a run). Ties keep the earliest run. Sorted by length then
+    city. The default 30 C matches the hotdays default: a plain threshold, not
+    an official heat-wave definition (those also need duration and often a
+    heat index)."""
+    rows = con.execute("SELECT city, day, max_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
+    best: dict[str, dict] = {}
+    cur: dict[str, dict] = {}
+    for city, day, max_temp in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        run = cur.get(city)
+        hot = max_temp is not None and max_temp >= threshold_c
+        if hot and run and day == run["end"] + dt.timedelta(days=1):
+            run["end"], run["days"] = day, run["days"] + 1
+        elif hot:
+            run = cur[city] = {"city": city, "start": day, "end": day, "days": 1}
+        else:
+            cur.pop(city, None)
+            continue
+        if city not in best or run["days"] > best[city]["days"]:
+            best[city] = dict(run)
+    return sorted(best.values(), key=lambda r: (-r["days"], r["city"]))
+
+
 def biggest_temp_swings(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
     """Largest day-to-day changes in average temperature between consecutive
     complete days (a missing day breaks the pair, in-progress days are
