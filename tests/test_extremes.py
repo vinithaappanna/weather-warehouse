@@ -818,3 +818,30 @@ def test_longest_hot_streaks_threshold_is_inclusive_and_excludes_in_progress():
     assert [(r["days"], str(r["start"]), str(r["end"])) for r in out] == [
         (2, str(today - dt.timedelta(days=2)), str(today - dt.timedelta(days=1)))]
     con.close()
+
+
+def test_temp_volatility_math_gaps_and_order():
+    con = warehouse.connect(":memory:")
+    # A: steady 10, then 20, then 10 -> changes +10, -10, pstdev 10.0
+    load_temps(con, [("A", 0, 10.0), ("A", 1, 20.0), ("A", 2, 10.0)])
+    # B: 10, 11, 12 -> changes +1, +1, pstdev 0.0
+    load_temps(con, [("B", 0, 10.0), ("B", 1, 11.0), ("B", 2, 12.0)])
+    # C: day 1 missing, so no consecutive pairs at all
+    load_temps(con, [("C", 0, 10.0), ("C", 2, 30.0)])
+    out = extremes.temp_volatility(con)
+    assert [(r["city"], r["volatility_c"], r["pairs"]) for r in out] == [("A", 10.0, 2), ("B", 0.0, 2)]
+    con.close()
+
+
+def test_temp_volatility_excludes_in_progress_days():
+    con = warehouse.connect(":memory:")
+    today = extremes.city_today("A")
+    spec = [("A", today - dt.timedelta(days=2), 10.0), ("A", today - dt.timedelta(days=1), 20.0)]
+    rows = [{"city": c, "hour": dt.datetime.combine(d, dt.time(12)), "ingested_at": T0,
+             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 0.0}
+            for c, d, t in spec]
+    rows.append({"city": "A", "hour": dt.datetime.combine(today, dt.time(12)), "ingested_at": T0,
+                 "temperature_2m": 90.0, "precipitation": 0.0, "wind_speed_10m": 0.0})
+    warehouse.refresh(con, rows)   # today's 90 C is in progress: only one pair, under the two-pair floor
+    assert extremes.temp_volatility(con) == []
+    con.close()

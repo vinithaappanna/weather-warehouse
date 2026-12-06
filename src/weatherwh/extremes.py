@@ -112,6 +112,31 @@ def longest_hot_streaks(con, threshold_c: float = 30.0, now_utc: dt.datetime | N
     return sorted(best.values(), key=lambda r: (-r["days"], r["city"]))
 
 
+def temp_volatility(con, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city, the spread of day-to-day changes in average temperature:
+    population standard deviation of the change between consecutive complete
+    days (a missing day breaks the pair), plus the number of pairs used.
+    Complements `swings`, which lists the largest single changes; this is a
+    per-city summary of how jumpy the daily average is. Cities with fewer
+    than two pairs are skipped. Model output over a short window: it describes
+    this window, not the city's climate."""
+    import statistics
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
+    diffs: dict[str, list[float]] = {}
+    prev: dict[str, tuple] = {}
+    for city, day, avg in rows:
+        if day_status(city, day, now_utc) != "complete" or avg is None:
+            prev.pop(city, None)
+            continue
+        last = prev.get(city)
+        if last and day == last[0] + dt.timedelta(days=1):
+            diffs.setdefault(city, []).append(avg - last[1])
+        prev[city] = (day, avg)
+    out = [{"city": city, "pairs": len(ds), "volatility_c": round(statistics.pstdev(ds), 3)}
+           for city, ds in diffs.items() if len(ds) >= 2]
+    return sorted(out, key=lambda r: (-r["volatility_c"], r["city"]))
+
+
 def biggest_temp_swings(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
     """Largest day-to-day changes in average temperature between consecutive
     complete days (a missing day breaks the pair, in-progress days are
