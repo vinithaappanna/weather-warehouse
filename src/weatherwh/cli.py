@@ -6,6 +6,7 @@
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   volatility   (per-city spread of day-to-day changes in average temperature)
   wetstreak [--mm MM]   (longest run of consecutive complete days at or above a rain total)
+  halves   (mean temperature in the first vs second half of the window, per city)
   unusual [--z 2.0]   (complete days far from their city's own mean, screening only)
   coverage     (days, complete vs in progress, first/last day and calendar gaps per city)
 
@@ -99,6 +100,7 @@ def main(argv=None, con=None) -> int:
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
     hs = sub.add_parser("hotstreak"); hs.add_argument("--above", type=_finite, default=30.0)
     sub.add_parser("volatility")
+    sub.add_parser("halves")
     ws_ = sub.add_parser("wetstreak"); ws_.add_argument("--mm", type=_non_negative, default=1.0)
     wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=_non_negative, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=_finite, default=0.0)
@@ -210,6 +212,12 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['days']} days ({r['start']} to {r['end']})" for r in wst)
               or f"no complete days with at least {args.mm:g} mm")
         print(f"Model output; consecutive complete days with at least {args.mm:g} mm of rain. Illustrative cutoff.")
+        return 0
+    if args.cmd == "halves":
+        hv = extremes.window_halves(con)
+        print("\n".join(f"{r['city']:<14} {r['first_half_c']:>6.2f} C -> {r['second_half_c']:>6.2f} C  ({r['change_c']:+.2f} C, {r['days']} days)" for r in hv)
+              or "fewer than 8 complete days per city")
+        print("Model output; first vs second half of a short window. Follows the season as much as any local change; not a trend test.")
         return 0
     if args.cmd == "volatility":
         vs = extremes.temp_volatility(con)

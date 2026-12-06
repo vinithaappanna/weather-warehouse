@@ -163,6 +163,29 @@ def longest_wet_streaks(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = 
     return sorted(best.values(), key=lambda r: (-r["days"], r["city"]))
 
 
+def window_halves(con, min_days: int = 8, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city, mean average temperature in the first and second half of the
+    complete days in the window, and the change (second minus first). With an
+    odd count the middle day is left out. Cities with fewer than min_days
+    complete days are skipped. A crude drift screen over a short window: it
+    follows the season as much as any local change, and it is not a trend test.
+    Model output. Sorted by absolute change, then city."""
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
+    per: dict[str, list[float]] = {}
+    for city, day, avg in rows:
+        if avg is not None and day_status(city, day, now_utc) == "complete":
+            per.setdefault(city, []).append(avg)
+    out = []
+    for city, vals in per.items():
+        if len(vals) < min_days:
+            continue
+        h = len(vals) // 2
+        first, second = sum(vals[:h]) / h, sum(vals[-h:]) / h
+        out.append({"city": city, "days": len(vals), "first_half_c": round(first, 2),
+                    "second_half_c": round(second, 2), "change_c": round(second - first, 2)})
+    return sorted(out, key=lambda r: (-abs(r["change_c"]), r["city"]))
+
+
 def biggest_temp_swings(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
     """Largest day-to-day changes in average temperature between consecutive
     complete days (a missing day breaks the pair, in-progress days are

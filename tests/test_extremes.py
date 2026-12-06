@@ -856,3 +856,12 @@ def test_longest_wet_streaks_runs_gaps_and_inclusive_cutoff():
         ("A", 2, "2026-11-01", "2026-11-02"), ("B", 1, "2026-11-01", "2026-11-01")]
     assert extremes.longest_wet_streaks(con, 6.0) == []
     con.close()
+
+
+def test_window_halves_math_odd_count_and_floor():
+    con = warehouse.connect(":memory:")
+    load_temps(con, [("A", d, t) for d, t in enumerate([10.0, 10.0, 10.0, 10.0, 99.0, 20.0, 20.0, 20.0, 20.0])])   # 9 days: middle (99) left out
+    load_temps(con, [("B", d, 5.0) for d in range(7)])                                                           # under the floor
+    out = extremes.window_halves(con, min_days=8)
+    assert out == [{"city": "A", "days": 9, "first_half_c": 10.0, "second_half_c": 20.0, "change_c": 10.0}]
+    con.close()
