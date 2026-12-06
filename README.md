@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, dd, freeze, hotdays, wetdays, hotstreak, volatility, coverage
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, dd, freeze, hotdays, wetdays, hotstreak, volatility, wetstreak, coverage
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 

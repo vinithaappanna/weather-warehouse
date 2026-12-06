@@ -845,3 +845,14 @@ def test_temp_volatility_excludes_in_progress_days():
     warehouse.refresh(con, rows)   # today's 90 C is in progress: only one pair, under the two-pair floor
     assert extremes.temp_volatility(con) == []
     con.close()
+
+
+def test_longest_wet_streaks_runs_gaps_and_inclusive_cutoff():
+    con = warehouse.connect(":memory:")
+    load(con, [("A", 0, 1.0, 0.0), ("A", 1, 2.0, 0.0), ("A", 2, 0.0, 0.0), ("A", 3, 5.0, 0.0),
+               ("B", 0, 3.0, 0.0), ("B", 2, 3.0, 0.0)])          # B: day 1 missing breaks the run
+    out = extremes.longest_wet_streaks(con, 1.0)
+    assert [(r["city"], r["days"], str(r["start"]), str(r["end"])) for r in out] == [
+        ("A", 2, "2026-11-01", "2026-11-02"), ("B", 1, "2026-11-01", "2026-11-01")]
+    assert extremes.longest_wet_streaks(con, 6.0) == []
+    con.close()

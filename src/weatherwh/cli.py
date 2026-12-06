@@ -5,6 +5,7 @@
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   volatility   (per-city spread of day-to-day changes in average temperature)
+  wetstreak [--mm MM]   (longest run of consecutive complete days at or above a rain total)
   unusual [--z 2.0]   (complete days far from their city's own mean, screening only)
   coverage     (days, complete vs in progress, first/last day and calendar gaps per city)
 
@@ -98,6 +99,7 @@ def main(argv=None, con=None) -> int:
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
     hs = sub.add_parser("hotstreak"); hs.add_argument("--above", type=_finite, default=30.0)
     sub.add_parser("volatility")
+    ws_ = sub.add_parser("wetstreak"); ws_.add_argument("--mm", type=_non_negative, default=1.0)
     wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=_non_negative, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=_finite, default=0.0)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
@@ -202,6 +204,12 @@ def main(argv=None, con=None) -> int:
               or f"no complete day is {args.z:g} or more standard deviations from its city's mean")
         print("Model output; screening on a short window using the window's own mean and spread, so a seasonal trend "
               "alone can create large z-scores. Not a climate anomaly.")
+        return 0
+    if args.cmd == "wetstreak":
+        wst = extremes.longest_wet_streaks(con, args.mm)
+        print("\n".join(f"{r['city']:<14} {r['days']} days ({r['start']} to {r['end']})" for r in wst)
+              or f"no complete days with at least {args.mm:g} mm")
+        print(f"Model output; consecutive complete days with at least {args.mm:g} mm of rain. Illustrative cutoff.")
         return 0
     if args.cmd == "volatility":
         vs = extremes.temp_volatility(con)
