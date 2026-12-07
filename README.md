@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, hottest, dd, dailyrange, freeze, hotdays, wetdays, hotstreak, volatility, wetstreak, halves, coverage
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, hottest, coldstreak, dd, dailyrange, freeze, hotdays, wetdays, hotstreak, volatility, wetstreak, halves, coverage
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 
@@ -78,6 +78,8 @@ laptop in seconds.
 `python scripts/query.py freeze [--below C]` counts complete days per city whose lowest hourly temperature is at or below the threshold (default 0 C, a plain default and not an official frost definition), with the share of complete days. Useful as a cold-exposure input for claims or clinic-demand studies.
 
 `python scripts/query.py hotdays [--above 30]` counts complete days per city whose highest hourly model temperature is at or above the threshold (default 30 C, a plain default and not an official heat-alert definition or heat index), with the share of complete days.
+
+`python scripts/query.py coldstreak [--below 0]` reports the longest run of consecutive complete days per city whose lowest hourly model temperature is at or below the threshold (a missing day ends a run; in-progress days are excluded). Plain threshold, not an official cold-snap definition.
 
 `python scripts/query.py hotstreak [--above 30]` reports the longest run of consecutive complete days per city whose highest hourly model temperature is at or above the threshold (a missing day ends a run; in-progress days are excluded). Plain threshold, not an official heat-wave definition.
 

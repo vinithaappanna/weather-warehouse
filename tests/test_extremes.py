@@ -896,3 +896,15 @@ def test_hottest_days_order_ties_and_in_progress_excluded():
     assert [(r["city"], r["max_temp_c"]) for r in out] == [("A", 35.0), ("B", 35.0), ("A", 30.0)]
     assert len(extremes.hottest_days(con, n=1, now_utc=now)) == 1 and extremes.hottest_days(_empty()) == []
     con.close()
+
+
+def test_longest_freeze_streaks_runs_gaps_and_threshold():
+    con = warehouse.connect(":memory:")
+    load_temps(con, [("A", 0, -1.0), ("A", 1, -2.0), ("A", 2, 5.0), ("A", 3, -3.0),
+                     ("B", 0, -4.0), ("B", 2, -5.0)])      # B: day 1 missing, breaks the run
+    out = extremes.longest_freeze_streaks(con, 0.0)
+    assert [(r["city"], r["days"], str(r["start"]), str(r["end"])) for r in out] == [
+        ("A", 2, "2026-11-01", "2026-11-02"), ("B", 1, "2026-11-01", "2026-11-01")]
+    assert extremes.longest_freeze_streaks(con, -10.0) == []
+    assert extremes.longest_freeze_streaks(con, 10.0)[0]["days"] == 4 and extremes.longest_freeze_streaks(_empty()) == []
+    con.close()

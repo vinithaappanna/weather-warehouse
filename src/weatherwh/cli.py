@@ -3,6 +3,7 @@
   python scripts/query.py city Chicago --days 5 | latest | severe
   dry | swings | wet3 | windy | range | cold | hottest | monthly      (complete-day views, model output)
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
+  coldstreak [--below C]   (longest run of consecutive complete days at or below a low temperature)
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -100,6 +101,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("monthly")
     sub.add_parser("coverage")
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
+    cs_ = sub.add_parser("coldstreak"); cs_.add_argument("--below", type=_finite, default=0.0)
     hs = sub.add_parser("hotstreak"); hs.add_argument("--above", type=_finite, default=30.0)
     sub.add_parser("volatility")
     sub.add_parser("halves")
@@ -166,6 +168,13 @@ def main(argv=None, con=None) -> int:
               or "no complete days")
         print(f"Model output; complete days whose highest hourly temperature is at or above {args.above:g} C. "
               "Plain default threshold, not an official heat-alert definition or a heat index.")
+        return 0
+    if args.cmd == "coldstreak":
+        cst = extremes.longest_freeze_streaks(con, args.below)
+        print("\n".join(f"{r['city']:<14} {r['days']} days ({r['start']} to {r['end']})" for r in cst)
+              or f"no complete days at or below {args.below:g} C")
+        print(f"Model output; consecutive complete days whose lowest hourly temperature is at or below "
+              f"{args.below:g} C. Plain threshold, not an official cold-snap definition.")
         return 0
     if args.cmd == "hotstreak":
         hst = extremes.longest_hot_streaks(con, args.above)
