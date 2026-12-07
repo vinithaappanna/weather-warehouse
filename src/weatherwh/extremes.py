@@ -257,6 +257,17 @@ def widest_temp_range_days(con, n: int = 5, now_utc: dt.datetime | None = None) 
     return done[:n]
 
 
+def hottest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
+    """The n complete city-days with the highest hourly temperature (C).
+    In-progress days are excluded because they include forecast hours. Sorted
+    by maximum temperature (highest first), then city, then day. Model
+    output; descriptive only, not a heat index or heat-alert definition."""
+    rows = con.execute("SELECT city, day, max_temp_c FROM mart_daily_city WHERE max_temp_c IS NOT NULL").fetchall()
+    done = [{"city": c, "day": d, "max_temp_c": t} for c, d, t in rows if day_status(c, d, now_utc) == "complete"]
+    done.sort(key=lambda r: (-r["max_temp_c"], r["city"], r["day"]))
+    return done[:n]
+
+
 def coldest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
     """The n complete city-days with the lowest hourly temperature (C).
     In-progress days are excluded because they include forecast hours. Sorted

@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, dd, dailyrange, freeze, hotdays, wetdays, hotstreak, volatility, wetstreak, halves, coverage
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, hottest, dd, dailyrange, freeze, hotdays, wetdays, hotstreak, volatility, wetstreak, halves, coverage
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 
@@ -70,6 +70,8 @@ laptop in seconds.
 `python scripts/query.py wet3` shows each city's wettest three consecutive complete days (model output, no threshold).
 
 `python scripts/query.py windy` lists the complete city-days with the highest peak hourly wind (model output, no threshold).
+`python scripts/query.py hottest` lists the complete city-days with the highest hourly temperature (model output, not a heat index).
+
 `python scripts/query.py cold` lists the complete city-days with the lowest hourly temperature (model output, no frost threshold).
 `python scripts/query.py monthly` gives per city and month: complete-day count, mean daily temperature, total rain and peak wind. A month with few days is partial.
 

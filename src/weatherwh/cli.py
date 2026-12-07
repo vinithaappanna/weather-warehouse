@@ -1,7 +1,7 @@
 """Read-only query CLI over the daily mart: city history, severe days, latest.
 
   python scripts/query.py city Chicago --days 5 | latest | severe
-  dry | swings | wet3 | windy | range | cold | monthly      (complete-day views, model output)
+  dry | swings | wet3 | windy | range | cold | hottest | monthly      (complete-day views, model output)
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
@@ -96,6 +96,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("windy")
     sub.add_parser("range")
     sub.add_parser("cold")
+    sub.add_parser("hottest")
     sub.add_parser("monthly")
     sub.add_parser("coverage")
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
@@ -185,6 +186,11 @@ def main(argv=None, con=None) -> int:
               or "no complete days")
         print(f"Model output; complete days whose lowest hourly temperature is at or below {args.below:g} C. "
               "Plain default threshold, not an official frost definition.")
+        return 0
+    if args.cmd == "hottest":
+        hs = extremes.hottest_days(con)
+        print("\n".join(f"{r['city']:<14} {r['day']} {r['max_temp_c']:.1f} C high" for r in hs) or "no complete days")
+        print("Model output; highest hourly temperature on complete days, not a heat index.")
         return 0
     if args.cmd == "cold":
         cs = extremes.coldest_days(con)
