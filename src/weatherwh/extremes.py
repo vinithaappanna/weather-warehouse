@@ -327,6 +327,25 @@ def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) 
     return out
 
 
+def mean_daily_range(con, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: mean and largest gap between the day's highest and lowest hourly
+    model temperature over complete days, plus the days counted. A coarse
+    day-night swing measure; hourly model output, not station readings.
+    In-progress days and days missing either extreme are excluded. Sorted by
+    mean range (largest first), then city."""
+    rows = con.execute("SELECT city, day, min_temp_c, max_temp_c FROM mart_daily_city "
+                       "WHERE min_temp_c IS NOT NULL AND max_temp_c IS NOT NULL").fetchall()
+    agg: dict[str, list[float]] = {}
+    for city, day, lo, hi in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        agg.setdefault(city, []).append(hi - lo)
+    out = [{"city": c, "days": len(v), "mean_range_c": round(sum(v) / len(v), 2), "max_range_c": round(max(v), 2)}
+           for c, v in agg.items()]
+    out.sort(key=lambda r: (-r["mean_range_c"], r["city"]))
+    return out
+
+
 def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Heating and cooling degree days per city over complete days: heating is
     max(0, base - avg temp), cooling is max(0, avg temp - base), summed per day.

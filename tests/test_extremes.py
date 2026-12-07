@@ -865,3 +865,20 @@ def test_window_halves_math_odd_count_and_floor():
     out = extremes.window_halves(con, min_days=8)
     assert out == [{"city": "A", "days": 9, "first_half_c": 10.0, "second_half_c": 20.0, "change_c": 10.0}]
     con.close()
+
+
+def test_mean_daily_range_complete_days_only_and_order():
+    from weatherwh import extremes
+    con = warehouse.connect(":memory:")
+    rows = []
+    for city, d, lo, hi in [("A", 0, 2.0, 10.0), ("A", 1, 5.0, 9.0), ("A", 2, -50.0, 50.0), ("B", 0, 0.0, 12.0)]:
+        for h, t in ((0, lo), (12, hi)):
+            rows.append({"city": city, "hour": T0 + dt.timedelta(days=d, hours=h), "ingested_at": T0,
+                         "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 5.0})
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 3, 6, tzinfo=dt.timezone.utc)      # A day 2 in progress
+    out = extremes.mean_daily_range(con, now_utc=now)
+    assert out == [{"city": "B", "days": 1, "mean_range_c": 12.0, "max_range_c": 12.0},
+                   {"city": "A", "days": 2, "mean_range_c": 6.0, "max_range_c": 8.0}]
+    assert extremes.mean_daily_range(_empty()) == []
+    con.close()

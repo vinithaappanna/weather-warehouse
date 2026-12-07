@@ -4,6 +4,7 @@
   dry | swings | wet3 | windy | range | cold | monthly      (complete-day views, model output)
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
+  dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
   wetstreak [--mm MM]   (longest run of consecutive complete days at or above a rain total)
   halves   (mean temperature in the first vs second half of the window, per city)
@@ -104,6 +105,7 @@ def main(argv=None, con=None) -> int:
     ws_ = sub.add_parser("wetstreak"); ws_.add_argument("--mm", type=_non_negative, default=1.0)
     wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=_non_negative, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=_finite, default=0.0)
+    sub.add_parser("dailyrange")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
     if con is None:
@@ -133,6 +135,11 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['day']} {r['max_wind_kmh']:.1f} km/h peak" for r in ws)
               or "no complete days")
         print("Model output; highest hourly wind speed on complete days.")
+        return 0
+    if args.cmd == "dailyrange":
+        rs = extremes.mean_daily_range(con)
+        print("\n".join(f"{r['city']:<14} mean {r['mean_range_c']} C  max {r['max_range_c']} C  ({r['days']} days)" for r in rs)
+              if rs else "no rows")
         return 0
     if args.cmd == "dd":
         ds = extremes.degree_days(con, base_c=args.base)
