@@ -345,6 +345,26 @@ def hot_days(con, threshold_c: float = 30.0, now_utc: dt.datetime | None = None)
     return out
 
 
+def windy_days(con, threshold_kmh: float = STRONG_WIND_KMH, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days whose highest hourly wind speed is at or above
+    threshold_kmh, the complete days counted and the share. 50 km/h is the
+    same plain default the severe-day view uses, not an official wind-warning
+    definition; hourly model wind is not a gust measurement. In-progress days
+    and days without a wind maximum are excluded. Sorted by windy days (most
+    first), then city."""
+    rows = con.execute("SELECT city, day, max_wind_kmh FROM mart_daily_city WHERE max_wind_kmh IS NOT NULL").fetchall()
+    agg: dict[str, list[int]] = {}
+    for city, day, w in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        a = agg.setdefault(city, [0, 0])
+        a[0] += w >= threshold_kmh
+        a[1] += 1
+    out = [{"city": c, "windy_days": h, "days": n, "share": round(h / n, 4)} for c, (h, n) in agg.items()]
+    out.sort(key=lambda r: (-r["windy_days"], r["city"]))
+    return out
+
+
 def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: complete days with at least `wet_mm` of model-output rain, the
     complete days counted and the share. The 1 mm default matches the dry-day

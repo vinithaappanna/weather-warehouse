@@ -908,3 +908,18 @@ def test_longest_freeze_streaks_runs_gaps_and_threshold():
     assert extremes.longest_freeze_streaks(con, -10.0) == []
     assert extremes.longest_freeze_streaks(con, 10.0)[0]["days"] == 4 and extremes.longest_freeze_streaks(_empty()) == []
     con.close()
+
+
+def test_windy_days_threshold_share_and_in_progress_excluded():
+    from weatherwh import extremes
+    con = warehouse.connect(":memory:")
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0,
+             "temperature_2m": 10.0, "precipitation": 0.0, "wind_speed_10m": w}
+            for c, d, w in [("A", 0, 60.0), ("A", 1, 50.0), ("A", 2, 10.0), ("A", 3, 90.0), ("B", 0, 49.9)]]   # A day 3 in progress
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 4, 12, tzinfo=dt.timezone.utc)
+    out = extremes.windy_days(con, now_utc=now)
+    assert out == [{"city": "A", "windy_days": 2, "days": 3, "share": 0.6667},
+                   {"city": "B", "windy_days": 0, "days": 1, "share": 0.0}]
+    assert extremes.windy_days(con, 70.0, now_utc=now)[0]["windy_days"] == 0 and extremes.windy_days(_empty()) == []
+    con.close()

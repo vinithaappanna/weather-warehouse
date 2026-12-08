@@ -4,6 +4,7 @@
   dry | swings | wet3 | windy | range | cold | hottest | monthly      (complete-day views, model output)
   hotdays [--above C] | wetdays [--mm MM] | freeze [--below C] | dd [--base C]    (threshold counts)
   coldstreak [--below C]   (longest run of consecutive complete days at or below a low temperature)
+  windydays [--above KMH]   (complete days per city with a high hourly wind speed, and the share)
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -100,6 +101,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("hottest")
     sub.add_parser("monthly")
     sub.add_parser("coverage")
+    wy = sub.add_parser("windydays"); wy.add_argument("--above", type=_non_negative, default=extremes.STRONG_WIND_KMH)
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
     cs_ = sub.add_parser("coldstreak"); cs_.add_argument("--below", type=_finite, default=0.0)
     hs = sub.add_parser("hotstreak"); hs.add_argument("--above", type=_finite, default=30.0)
@@ -161,6 +163,13 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['days']:>3} days ({r['complete']} complete, {r['in_progress']} in progress)  "
                         f"{r['first']} to {r['last']}  missing {r['missing_days']}" for r in cv) or "no days in the mart")
         print("Counts days in the mart; every other view uses complete days only. Missing days are calendar gaps inside the span.")
+        return 0
+    if args.cmd == "windydays":
+        ws = extremes.windy_days(con, args.above)
+        print("\n".join(f"{r['city']:<14} {r['windy_days']} of {r['days']} complete days ({r['share']:.1%})" for r in ws)
+              or "no complete days")
+        print(f"Model output; complete days whose highest hourly wind speed is at or above {args.above:g} km/h. "
+              "Plain threshold, not an official wind-warning definition.")
         return 0
     if args.cmd == "hotdays":
         hs = extremes.hot_days(con, args.above)
