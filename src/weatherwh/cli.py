@@ -6,6 +6,7 @@
   coldstreak [--below C]   (longest run of consecutive complete days at or below a low temperature)
   windydays [--above KMH]   (complete days per city with a high hourly wind speed, and the share)
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
+  wetintensity [--mm MM]   (mean and largest daily rain on wet days per city)
   tempslope   (per-city slope of daily average temperature over the window, C per week)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -112,6 +113,7 @@ def main(argv=None, con=None) -> int:
     wd = sub.add_parser("wetdays"); wd.add_argument("--mm", type=_non_negative, default=1.0)
     fz = sub.add_parser("freeze"); fz.add_argument("--below", type=_finite, default=0.0)
     sub.add_parser("dailyrange")
+    wi = sub.add_parser("wetintensity"); wi.add_argument("--mm", type=_non_negative, default=1.0)
     sub.add_parser("tempslope")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
@@ -200,6 +202,12 @@ def main(argv=None, con=None) -> int:
               or f"no complete days at or above {args.above:g} C")
         print(f"Model output; consecutive complete days whose highest hourly temperature is at or above "
               f"{args.above:g} C. Plain threshold, not an official heat-wave definition.")
+        return 0
+    if args.cmd == "wetintensity":
+        ws = extremes.wet_intensity(con, args.mm)
+        print("\n".join(f"{r['city']:<14} {r['wet_days']:>2} wet days  mean {r['mean_mm']:.1f} mm  max {r['max_mm']:.1f} mm" for r in ws)
+              or f"no complete days with at least {args.mm:g} mm")
+        print(f"Model output; daily rain totals on complete days with at least {args.mm:g} mm. Few wet days make the mean noisy; not gauge readings.")
         return 0
     if args.cmd == "wetdays":
         ws = extremes.wet_day_share(con, args.mm)

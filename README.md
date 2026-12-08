@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, hottest, coldstreak, windydays, dd, dailyrange, tempslope, freeze, hotdays, wetdays, hotstreak, volatility, wetstreak, halves, coverage
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, hottest, coldstreak, windydays, dd, dailyrange, tempslope, freeze, hotdays, wetdays, wetintensity, hotstreak, volatility, wetstreak, halves, coverage
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 
@@ -87,6 +87,8 @@ laptop in seconds.
 
 `python scripts/query.py wetdays [--mm 1]` counts complete days per city with at least that much model-output rain (default 1 mm, the same illustrative cutoff as the dry-day streaks) and the share of complete days.
 `python scripts/query.py dd [--base 18]` sums heating and cooling degree days per city from daily average model temperature. The base is an illustrative choice and the average is a coarse proxy.
+
+`python scripts/query.py wetintensity [--mm 1]` gives, for days at or above the wet cutoff, each city's mean and largest daily model-output rain and the wet days counted (how much, where `wetdays` says how often). Few wet days make the mean noisy.
 
 `python scripts/query.py tempslope` gives each city's least-squares slope of daily average temperature over the complete days in the window (C per week, at least 14 days). It describes this short window, which mostly shows the season turning, and is not a climate trend.
 

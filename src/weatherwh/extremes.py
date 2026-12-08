@@ -384,6 +384,24 @@ def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) 
     return out
 
 
+def wet_intensity(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: on complete days with at least `wet_mm` of model-output rain,
+    the mean and largest daily total and the wet days counted. Complements
+    wet_day_share (how often) with how much. Cities with no wet day are
+    skipped. Model output, not gauge readings; with few wet days the mean is
+    noisy. In-progress days and days without a rain total are excluded.
+    Sorted by mean wet-day rain (largest first), then city."""
+    rows = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city WHERE total_precip_mm IS NOT NULL").fetchall()
+    agg: dict[str, list[float]] = {}
+    for city, day, mm in rows:
+        if mm >= wet_mm and day_status(city, day, now_utc) == "complete":
+            agg.setdefault(city, []).append(mm)
+    out = [{"city": c, "wet_days": len(v), "mean_mm": round(sum(v) / len(v), 2), "max_mm": round(max(v), 2)}
+           for c, v in agg.items()]
+    out.sort(key=lambda r: (-r["mean_mm"], r["city"]))
+    return out
+
+
 def temp_slope(con, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: least-squares slope of the daily average temperature against
     day number over complete days, in C per day and C per week, with the days

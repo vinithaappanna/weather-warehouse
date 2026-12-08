@@ -939,3 +939,26 @@ def test_temp_slope_exact_line_floor_and_in_progress_excluded():
     assert out == [{"city": "A", "days": 14, "slope_c_per_day": -0.5, "slope_c_per_week": -3.5}]
     assert extremes.temp_slope(_empty()) == []
     con.close()
+
+
+def test_wet_intensity_mean_max_cutoff_and_cli(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)
+    rows = [{"city": "Chicago", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0,
+             "temperature_2m": 5.0, "precipitation": p, "wind_speed_10m": 5.0} for d, p in enumerate([0.0, 2.0, 0.9, 6.0])]
+    rows.append({**rows[0], "city": "Phoenix", "precipitation": 0.0})
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    out = extremes.wet_intensity(con, now_utc=now)
+    assert out == [{"city": "Chicago", "wet_days": 2, "mean_mm": 4.0, "max_mm": 6.0}]
+    assert extremes.wet_intensity(con, wet_mm=5, now_utc=now)[0]["wet_days"] == 1
+    assert extremes.wet_intensity(con, now_utc=dt.datetime(2026, 1, 1)) == []
+    con.close()
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "wetintensity"], cwd=root, capture_output=True, text=True,
+                       env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert r.returncode == 0 and "Chicago" in r.stdout and "mean" in r.stdout and "noisy" in r.stdout
