@@ -384,6 +384,35 @@ def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) 
     return out
 
 
+def temp_slope(con, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: least-squares slope of the daily average temperature against
+    day number over complete days, in C per day and C per week, with the days
+    used. Cities with fewer than min_days complete days or no spread in day
+    number are skipped. A short window in one season mostly measures the
+    season turning, so this is a description of the window, not a climate
+    trend. In-progress days and days without an average are excluded. Sorted
+    by slope (largest first), then city."""
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city WHERE avg_temp_c IS NOT NULL").fetchall()
+    by: dict[str, list] = {}
+    for city, day, t in rows:
+        if day_status(city, day, now_utc) == "complete":
+            by.setdefault(city, []).append((day.toordinal(), t))
+    out = []
+    for city, pts in by.items():
+        n = len(pts)
+        if n < min_days:
+            continue
+        mx = sum(x for x, _ in pts) / n
+        my = sum(y for _, y in pts) / n
+        sxx = sum((x - mx) ** 2 for x, _ in pts)
+        if sxx == 0:
+            continue
+        b = sum((x - mx) * (y - my) for x, y in pts) / sxx
+        out.append({"city": city, "days": n, "slope_c_per_day": round(b, 4), "slope_c_per_week": round(b * 7, 3)})
+    out.sort(key=lambda r: (-r["slope_c_per_day"], r["city"]))
+    return out
+
+
 def mean_daily_range(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: mean and largest gap between the day's highest and lowest hourly
     model temperature over complete days, plus the days counted. A coarse

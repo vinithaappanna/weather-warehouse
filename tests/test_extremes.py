@@ -923,3 +923,19 @@ def test_windy_days_threshold_share_and_in_progress_excluded():
                    {"city": "B", "windy_days": 0, "days": 1, "share": 0.0}]
     assert extremes.windy_days(con, 70.0, now_utc=now)[0]["windy_days"] == 0 and extremes.windy_days(_empty()) == []
     con.close()
+
+
+def test_temp_slope_exact_line_floor_and_in_progress_excluded():
+    from weatherwh import extremes
+    con = warehouse.connect(":memory:")
+    rows = [{"city": "A", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0,
+             "temperature_2m": 10.0 - 0.5 * d if d < 14 else 99.0, "precipitation": 0.0, "wind_speed_10m": 5.0}
+            for d in range(15)]                                       # day 14 in progress, would bend the line
+    rows += [{"city": "B", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": 1.0,
+              "precipitation": 0.0, "wind_speed_10m": 5.0} for d in range(5)]      # B under the floor
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 15, 12, tzinfo=dt.timezone.utc)
+    out = extremes.temp_slope(con, now_utc=now)
+    assert out == [{"city": "A", "days": 14, "slope_c_per_day": -0.5, "slope_c_per_week": -3.5}]
+    assert extremes.temp_slope(_empty()) == []
+    con.close()
