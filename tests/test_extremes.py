@@ -962,3 +962,32 @@ def test_wet_intensity_mean_max_cutoff_and_cli(tmp_path):
     r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "wetintensity"], cwd=root, capture_output=True, text=True,
                        env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert r.returncode == 0 and "Chicago" in r.stdout and "mean" in r.stdout and "noisy" in r.stdout
+
+
+def test_latest_anomaly_zscore_skips_short_flat_and_cli(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)
+    temps = [10.0, 12.0] * 7 + [20.0]                      # 14 earlier days (mean 11, sd 1) then a 20 C day
+    rows = [{"city": "Chicago", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": t,
+             "precipitation": 0.0, "wind_speed_10m": 5.0} for d, t in enumerate(temps)]
+    rows += [{"city": "Flat", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 5.0,
+              "precipitation": 0.0, "wind_speed_10m": 5.0} for d in range(15)]
+    rows += [{"city": "Short", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": float(d),
+              "precipitation": 0.0, "wind_speed_10m": 5.0} for d in range(5)]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    out = extremes.latest_anomaly(con, now_utc=now)
+    assert len(out) == 1                                      # Flat has no spread, Short has too few days
+    r = out[0]
+    assert r["city"] == "Chicago" and r["day"] == "2026-01-15" and r["window_mean_c"] == 11.0
+    assert r["diff_c"] == 9.0 and r["z"] == 9.0 and r["days"] == 15
+    assert extremes.latest_anomaly(con, now_utc=dt.datetime(2026, 1, 1)) == []
+    con.close()
+    root = Path(__file__).resolve().parents[1]
+    p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "latestanomaly"], cwd=root, capture_output=True, text=True,
+                       env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert p.returncode == 0 and "Chicago" in p.stdout and "not climate normals" in p.stdout

@@ -402,6 +402,37 @@ def wet_intensity(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) 
     return out
 
 
+def latest_anomaly(con, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: the latest complete day's average temperature against the
+    mean and population standard deviation of that city's other complete
+    days, as a z-score and the difference in C. Cities with fewer than
+    min_days complete days (including the latest) or no spread are skipped.
+    The window is short and spans a turning season, so this says how unusual
+    the last day is within this window, not against climate normals. In-
+    progress days and days without an average are excluded. Sorted by
+    absolute z-score (largest first), then city."""
+    import statistics
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city WHERE avg_temp_c IS NOT NULL ORDER BY city, day").fetchall()
+    by: dict[str, list] = {}
+    for city, day, t in rows:
+        if day_status(city, day, now_utc) == "complete":
+            by.setdefault(city, []).append((day, t))
+    out = []
+    for city, pts in by.items():
+        if len(pts) < min_days:
+            continue
+        day, last = pts[-1]
+        rest = [t for _, t in pts[:-1]]
+        sd = statistics.pstdev(rest)
+        if sd == 0:
+            continue
+        mean = sum(rest) / len(rest)
+        out.append({"city": city, "day": day.isoformat(), "avg_temp_c": round(last, 2), "window_mean_c": round(mean, 2),
+                    "diff_c": round(last - mean, 2), "z": round((last - mean) / sd, 2), "days": len(pts)})
+    out.sort(key=lambda r: (-abs(r["z"]), r["city"]))
+    return out
+
+
 def temp_slope(con, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: least-squares slope of the daily average temperature against
     day number over complete days, in C per day and C per week, with the days
