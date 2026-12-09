@@ -603,3 +603,34 @@ def unusual_temp_days(con, z: float = 2.0, min_days: int = 14, now_utc: dt.datet
                             "z": round(score, 2), "days_in_window": len(series)})
     out.sort(key=lambda r: (-abs(r["z"]), r["city"], r["day"]))
     return out
+
+
+def temp_wind_correlation(con, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: Pearson correlation between the daily average temperature and
+    the daily peak hourly wind speed over complete days that have both, with
+    the days used. Cities with fewer than min_days such days or no spread in
+    either series are skipped. A single linear coefficient on a short window:
+    it describes how the two moved together here, says nothing about cause and
+    can be driven by one or two days. In-progress days are excluded. Sorted by
+    absolute correlation (largest first), then city."""
+    import math
+    rows = con.execute("SELECT city, day, avg_temp_c, max_wind_kmh FROM mart_daily_city "
+                       "WHERE avg_temp_c IS NOT NULL AND max_wind_kmh IS NOT NULL").fetchall()
+    by: dict[str, list] = {}
+    for city, day, t, w in rows:
+        if day_status(city, day, now_utc) == "complete":
+            by.setdefault(city, []).append((t, w))
+    out = []
+    for city, pts in by.items():
+        n = len(pts)
+        if n < min_days:
+            continue
+        mx, my = sum(t for t, _ in pts) / n, sum(w for _, w in pts) / n
+        sxx = sum((t - mx) ** 2 for t, _ in pts)
+        syy = sum((w - my) ** 2 for _, w in pts)
+        if sxx == 0 or syy == 0:
+            continue
+        r = sum((t - mx) * (w - my) for t, w in pts) / math.sqrt(sxx * syy)
+        out.append({"city": city, "days": n, "r": round(r, 3)})
+    out.sort(key=lambda x: (-abs(x["r"]), x["city"]))
+    return out

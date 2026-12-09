@@ -9,6 +9,7 @@
   wetintensity [--mm MM]   (mean and largest daily rain on wet days per city)
   latestanomaly   (latest complete day vs the city's other days in the window, as a z-score)
   weekly [--last N]   (per city and Monday-start week: days, mean temperature, rain, peak wind; last N weeks, default 4)
+  tempwind   (per-city correlation of daily average temperature with daily peak wind)
   tempslope   (per-city slope of daily average temperature over the window, C per week)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -118,6 +119,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("dailyrange")
     wi = sub.add_parser("wetintensity"); wi.add_argument("--mm", type=_non_negative, default=1.0)
     sub.add_parser("latestanomaly")
+    sub.add_parser("tempwind")
     sub.add_parser("tempslope")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
@@ -228,6 +230,12 @@ def main(argv=None, con=None) -> int:
               or "no city has enough complete days")
         print("Model output; latest complete day's average against the city's other complete days in this short window (not climate normals). "
               "A z-score in a window that spans a turning season mostly reflects the season; at least 14 days needed.")
+        return 0
+    if args.cmd == "tempwind":
+        tw = extremes.temp_wind_correlation(con)
+        print("\n".join(f"{r['city']:<14} r {r['r']:+.2f}  ({r['days']} days)" for r in tw) or "no city has enough complete days")
+        print("Model output; Pearson r between daily average temperature and daily peak hourly wind over complete days (at least 14). "
+              "Short window, one linear coefficient, no statement about cause; one or two days can drive it.")
         return 0
     if args.cmd == "wetdays":
         ws = extremes.wet_day_share(con, args.mm)

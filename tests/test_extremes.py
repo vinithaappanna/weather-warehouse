@@ -1016,3 +1016,33 @@ def test_weekly_summary_monday_weeks_partial_flag_and_cli(tmp_path):
                                     text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     p = run("weekly", "--last", "1")
     assert p.returncode == 0 and "2026-01-05" in p.stdout and "2025-12-29" not in p.stdout and "partial week" in p.stdout
+
+
+def test_temp_wind_correlation_known_values_skips_and_cli(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)
+    rows = []
+    for d in range(14):
+        rows.append({"city": "Up", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": float(d),
+                     "precipitation": 0.0, "wind_speed_10m": 2.0 * d + 1})              # perfectly aligned: r = +1
+        rows.append({"city": "Down", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": float(d),
+                     "precipitation": 0.0, "wind_speed_10m": 30.0 - d})                  # perfectly opposed: r = -1
+        rows.append({"city": "Flat", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": float(d),
+                     "precipitation": 0.0, "wind_speed_10m": 5.0})                       # no wind spread: skipped
+    for d in range(5):
+        rows.append({"city": "Short", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": float(d),
+                     "precipitation": 0.0, "wind_speed_10m": float(d)})                  # too few days: skipped
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    out = extremes.temp_wind_correlation(con, now_utc=now)
+    assert out == [{"city": "Down", "days": 14, "r": -1.0}, {"city": "Up", "days": 14, "r": 1.0}]
+    assert extremes.temp_wind_correlation(con, now_utc=dt.datetime(2026, 1, 1)) == []
+    con.close()
+    root = Path(__file__).resolve().parents[1]
+    p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "tempwind"], cwd=root, capture_output=True, text=True,
+                       env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert p.returncode == 0 and "Up" in p.stdout and "no statement about cause" in p.stdout

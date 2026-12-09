@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python scripts/daily_update.py   # ingest, load, test quality, build dashboard
 python scripts/describe_schema.py          # regenerate docs/data_model.md (tests fail if stale)
 python examples/claims_vs_weather.py            # join synthetic claim counts to the mart (demo only)
-python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, weekly, hottest, coldstreak, windydays, dd, dailyrange, tempslope, freeze, hotdays, wetdays, wetintensity, latestanomaly, hotstreak, volatility, wetstreak, halves, coverage
+python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, weekly, hottest, coldstreak, windydays, dd, dailyrange, tempslope, freeze, hotdays, wetdays, wetintensity, tempwind, latestanomaly, hotstreak, volatility, wetstreak, halves, coverage
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```
 
@@ -93,6 +93,8 @@ laptop in seconds.
 `python scripts/query.py latestanomaly` compares each city's latest complete day's average temperature with its other complete days in the window (difference in C and a z-score, at least 14 days). The window is short and spans a turning season, so it is not a comparison with climate normals.
 
 `python scripts/query.py weekly [--last N]` summarizes each city by Monday-start week over complete days (day count, mean temperature, total rain, peak wind) for the last N weeks (default 4). A week with fewer than 7 complete days is marked partial.
+
+`python scripts/query.py tempwind` gives each city's Pearson correlation between daily average temperature and daily peak wind over complete days (at least 14). It is one linear coefficient on a short window and says nothing about cause.
 
 `python scripts/query.py tempslope` gives each city's least-squares slope of daily average temperature over the complete days in the window (C per week, at least 14 days). It describes this short window, which mostly shows the season turning, and is not a climate trend.
 
