@@ -526,6 +526,33 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
             for (c, m), a in sorted(agg.items())]
 
 
+def weekly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city and calendar week (Monday start, labeled by that Monday) over
+    complete days: day count, `partial` when under 7 days, mean of the daily
+    average temperatures, total rain and the peak hourly wind. A partial week
+    at the start or end of the window is listed with its day count so it is
+    not read as a full week, and a gap inside a week also shows as a short
+    day count. In-progress days are excluded. Model output, no thresholds.
+    Sorted by city then week."""
+    rows = con.execute("SELECT city, day, avg_temp_c, total_precip_mm, max_wind_kmh FROM mart_daily_city").fetchall()
+    agg: dict[tuple, dict] = {}
+    for city, day, t, mm, w in rows:
+        if day_status(city, day, now_utc) != "complete":
+            continue
+        monday = day - dt.timedelta(days=day.weekday())
+        a = agg.setdefault((city, monday), {"days": 0, "temps": [], "rain": 0.0, "wind": None})
+        a["days"] += 1
+        if t is not None:
+            a["temps"].append(t)
+        a["rain"] += mm or 0.0
+        if w is not None:
+            a["wind"] = w if a["wind"] is None else max(a["wind"], w)
+    return [{"city": c, "week_start": m.isoformat(), "days": a["days"], "partial": a["days"] < 7,
+             "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
+             "total_precip_mm": round(a["rain"], 1), "peak_wind_kmh": a["wind"]}
+            for (c, m), a in sorted(agg.items())]
+
+
 def coverage(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: days in the mart, how many are complete versus in progress, first and
     last day, and the number of calendar days missing between first and last. Tells a

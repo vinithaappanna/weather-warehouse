@@ -8,6 +8,7 @@
   hotstreak [--above C]   (longest run of consecutive complete days at or above a high temperature)
   wetintensity [--mm MM]   (mean and largest daily rain on wet days per city)
   latestanomaly   (latest complete day vs the city's other days in the window, as a z-score)
+  weekly [--last N]   (per city and Monday-start week: days, mean temperature, rain, peak wind; last N weeks, default 4)
   tempslope   (per-city slope of daily average temperature over the window, C per week)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -103,6 +104,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("cold")
     sub.add_parser("hottest")
     sub.add_parser("monthly")
+    wk = sub.add_parser("weekly"); wk.add_argument("--last", type=_positive_int, default=4)
     sub.add_parser("coverage")
     wy = sub.add_parser("windydays"); wy.add_argument("--above", type=_non_negative, default=extremes.STRONG_WIND_KMH)
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
@@ -164,6 +166,14 @@ def main(argv=None, con=None) -> int:
         print("\n".join(f"{r['city']:<14} {r['days']} days  heating {r['heating_dd']:.1f}  cooling {r['cooling_dd']:.1f}" for r in ds)
               or "no complete days")
         print(f"Degree days vs a {args.base:g} C base from daily average model temperature; illustrative base, coarse proxy.")
+        return 0
+    if args.cmd == "weekly":
+        ws = extremes.weekly_summary(con)
+        weeks = sorted({r["week_start"] for r in ws})[-args.last:]
+        ws = [r for r in ws if r["week_start"] in weeks]
+        print("\n".join(f"{r['city']:<14} week of {r['week_start']} {r['days']}{'*' if r['partial'] else ' '} days  avg {r['avg_temp_c']}C  "
+                        f"rain {r['total_precip_mm']} mm  peak wind {r['peak_wind_kmh']} km/h" for r in ws) or "no complete days")
+        print("Model output over complete days, weeks start Monday. * marks a partial week (under 7 complete days); do not compare it with a full week's rain total.")
         return 0
     if args.cmd == "monthly":
         ms = extremes.monthly_summary(con)

@@ -991,3 +991,28 @@ def test_latest_anomaly_zscore_skips_short_flat_and_cli(tmp_path):
     p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "latestanomaly"], cwd=root, capture_output=True, text=True,
                        env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert p.returncode == 0 and "Chicago" in p.stdout and "not climate normals" in p.stdout
+
+
+def test_weekly_summary_monday_weeks_partial_flag_and_cli(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)                           # a Thursday: first week has Thu-Sun = 4 days
+    rows = [{"city": "Chicago", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 10.0 + d,
+             "precipitation": 1.0, "wind_speed_10m": 5.0 + d} for d in range(11)]    # Jan 1 to Jan 11
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    out = extremes.weekly_summary(con, now_utc=now)
+    assert [(r["week_start"], r["days"], r["partial"]) for r in out] == [
+        ("2025-12-29", 4, True), ("2026-01-05", 7, False)]
+    full = out[1]
+    assert full["total_precip_mm"] == 7.0 and full["peak_wind_kmh"] == 15.0 and full["avg_temp_c"] == 17.0  # days 4..10 -> 14..20
+    assert extremes.weekly_summary(con, now_utc=dt.datetime(2026, 1, 1)) == []
+    con.close()
+    root = Path(__file__).resolve().parents[1]
+    run = lambda *a: subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), *a], cwd=root, capture_output=True,
+                                    text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    p = run("weekly", "--last", "1")
+    assert p.returncode == 0 and "2026-01-05" in p.stdout and "2025-12-29" not in p.stdout and "partial week" in p.stdout
