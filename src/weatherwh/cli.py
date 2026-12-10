@@ -12,6 +12,7 @@
   tempwind   (per-city correlation of daily average temperature with daily peak wind)
   wetwind [--mm MM]   (mean daily peak wind on wet vs dry complete days, per city)
   wettemp [--mm MM]   (mean daily average temperature on wet vs dry complete days, per city)
+  rainconc   (share of a city's rain that fell on its wettest day and its three wettest days)
   tempslope   (per-city slope of daily average temperature over the window, C per week)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -123,6 +124,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("latestanomaly")
     sub.add_parser("tempwind")
     sub.add_parser("wettemp").add_argument("--mm", type=float, default=1.0)
+    sub.add_parser("rainconc")
     sub.add_parser("wetwind").add_argument("--mm", type=float, default=1.0)
     sub.add_parser("tempslope")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
@@ -241,6 +243,13 @@ def main(argv=None, con=None) -> int:
                         f"diff {r['diff_c']:+.1f}" for r in wt) or "no city has enough wet and dry complete days")
         print(f"Model output; mean daily average temperature on complete days with at least {args.mm:g} mm of rain against the rest, "
               "needing 3 of each. Two small groups of days in a short window, no test; a turning season can drive the gap, and there is no statement about cause.")
+        return 0
+    if args.cmd == "rainconc":
+        rc = extremes.rain_concentration(con)
+        print("\n".join(f"{r['city']:<14} wettest day {r['top1_share']:>4.0%}, three wettest {r['top3_share']:>4.0%}  of {r['total_mm']:.1f} mm ({r['days']} days)" for r in rc)
+              or "no city has enough complete days with rain")
+        print("Model output; share of a city's rain over complete days (at least 14) that fell on its wettest day and its three wettest days. "
+              "One storm can dominate a short window, so this describes this window and not the climate.")
         return 0
     if args.cmd == "wetwind":
         ww = extremes.wet_dry_wind(con, args.mm)

@@ -1093,3 +1093,17 @@ def test_wet_dry_temp_known_values_and_bad_column_guard(tmp_path):
     with pytest.raises(ValueError):
         extremes._wet_dry_means(con, "city; DROP TABLE x", 1.0, 3, now)
     con.close()
+
+
+def test_rain_concentration_shares_floor_and_dry_city():
+    con = warehouse.connect(":memory:")
+    wet = [10.0, 0.0, 5.0, 3.0, 2.0] + [0.0] * 10                      # 15 days, total 20: top1 0.5, top3 0.9
+    rows = [("A", d, p, 0.0) for d, p in enumerate(wet)]
+    rows += [("Dry", d, 0.0, 0.0) for d in range(15)]                  # no rain: skipped
+    rows += [("Thin", d, 1.0, 0.0) for d in range(5)]                  # under the floor: skipped
+    load(con, rows)
+    out = extremes.rain_concentration(con)
+    assert out == [{"city": "A", "days": 15, "total_mm": 20.0, "top1_share": 0.5, "top3_share": 0.9}]
+    assert extremes.rain_concentration(con, min_days=3)[0]["city"] == "A"
+    assert extremes.rain_concentration(con, min_days=20) == []
+    con.close()

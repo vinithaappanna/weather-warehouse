@@ -675,3 +675,27 @@ def wet_dry_temp(con, mm: float = 1.0, min_each: int = 3, now_utc: dt.datetime |
     return [{"city": r["city"], "wet_days": r["wet_days"], "dry_days": r["dry_days"], "wet_temp_c": round(r["wet"], 1),
              "dry_temp_c": round(r["dry"], 1), "diff_c": round(r["diff"], 1)}
             for r in _wet_dry_means(con, "avg_temp_c", mm, min_each, now_utc)]
+
+
+def rain_concentration(con, min_days: int = 14, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: total rain over complete days, the share that fell on the
+    single wettest day, and the share on the three wettest days. A city with
+    no rain at all is skipped, as is one with fewer than min_days complete days
+    with a rain value. A short window description: one storm can dominate it,
+    and it says nothing about the climate. In-progress days are excluded.
+    Sorted by the wettest-day share (largest first), then city."""
+    rows = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city WHERE total_precip_mm IS NOT NULL").fetchall()
+    by: dict[str, list[float]] = {}
+    for city, day, p in rows:
+        if day_status(city, day, now_utc) == "complete":
+            by.setdefault(city, []).append(float(p))
+    out = []
+    for city, vals in by.items():
+        total = sum(vals)
+        if len(vals) < min_days or total <= 0:
+            continue
+        top = sorted(vals, reverse=True)
+        out.append({"city": city, "days": len(vals), "total_mm": round(total, 1),
+                    "top1_share": round(top[0] / total, 3), "top3_share": round(sum(top[:3]) / total, 3)})
+    out.sort(key=lambda r: (-r["top1_share"], r["city"]))
+    return out
