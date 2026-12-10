@@ -1073,3 +1073,23 @@ def test_wet_dry_wind_known_values_threshold_skips_and_cli(tmp_path):
     p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "wetwind"], cwd=root, capture_output=True, text=True,
                        env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert p.returncode == 0 and "Gusty" in p.stdout and "no statement about cause" in p.stdout
+
+
+def test_wet_dry_temp_known_values_and_bad_column_guard(tmp_path):
+    import pytest
+    from weatherwh import extremes, warehouse
+    con = warehouse.connect(str(tmp_path / "w.duckdb"))
+    t0 = dt.datetime(2026, 1, 1)
+    rows = []
+    for d in range(6):
+        wet = d < 3
+        rows.append({"city": "Cool", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 4.0 if wet else 10.0,
+                     "precipitation": 3.0 if wet else 0.0, "wind_speed_10m": 5.0})
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    assert extremes.wet_dry_temp(con, now_utc=now) == [{"city": "Cool", "wet_days": 3, "dry_days": 3, "wet_temp_c": 4.0,
+                                                         "dry_temp_c": 10.0, "diff_c": -6.0}]
+    assert extremes.wet_dry_temp(con, mm=9.0, now_utc=now) == []
+    with pytest.raises(ValueError):
+        extremes._wet_dry_means(con, "city; DROP TABLE x", 1.0, 3, now)
+    con.close()

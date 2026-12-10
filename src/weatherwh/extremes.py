@@ -636,15 +636,11 @@ def temp_wind_correlation(con, min_days: int = 14, now_utc: dt.datetime | None =
     return out
 
 
-def wet_dry_wind(con, mm: float = 1.0, min_each: int = 3, now_utc: dt.datetime | None = None) -> list[dict]:
-    """Per city: mean daily peak hourly wind on wet complete days (rain total
-    at or above mm) against dry complete days (below mm), with the day counts
-    and the difference. Cities with fewer than min_each days of either kind
-    are skipped. A comparison of two small groups of days in a short window,
-    not a test: it says nothing about cause. In-progress days are excluded.
-    Sorted by absolute difference (largest first), then city."""
-    rows = con.execute("SELECT city, day, total_precip_mm, max_wind_kmh FROM mart_daily_city "
-                       "WHERE total_precip_mm IS NOT NULL AND max_wind_kmh IS NOT NULL").fetchall()
+def _wet_dry_means(con, column: str, mm: float, min_each: int, now_utc) -> list[dict]:
+    if column not in ("max_wind_kmh", "avg_temp_c"):          # fixed names only: the column goes into SQL text
+        raise ValueError("unsupported column")
+    rows = con.execute(f"SELECT city, day, total_precip_mm, {column} FROM mart_daily_city "
+                       f"WHERE total_precip_mm IS NOT NULL AND {column} IS NOT NULL").fetchall()
     by: dict[str, tuple[list, list]] = {}
     for city, day, p, w in rows:
         if day_status(city, day, now_utc) == "complete":
@@ -654,7 +650,28 @@ def wet_dry_wind(con, mm: float = 1.0, min_each: int = 3, now_utc: dt.datetime |
         if len(wet) < min_each or len(dry) < min_each:
             continue
         mw, md = sum(wet) / len(wet), sum(dry) / len(dry)
-        out.append({"city": city, "wet_days": len(wet), "dry_days": len(dry),
-                    "wet_wind_kmh": round(mw, 1), "dry_wind_kmh": round(md, 1), "diff_kmh": round(mw - md, 1)})
-    out.sort(key=lambda r: (-abs(r["diff_kmh"]), r["city"]))
+        out.append({"city": city, "wet_days": len(wet), "dry_days": len(dry), "wet": mw, "dry": md, "diff": mw - md})
+    out.sort(key=lambda r: (-abs(round(r["diff"], 1)), r["city"]))
     return out
+
+
+def wet_dry_wind(con, mm: float = 1.0, min_each: int = 3, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: mean daily peak hourly wind on wet complete days (rain total
+    at or above mm) against dry complete days (below mm), with the day counts
+    and the difference. Cities with fewer than min_each days of either kind
+    are skipped. A comparison of two small groups of days in a short window,
+    not a test: it says nothing about cause. In-progress days are excluded.
+    Sorted by absolute difference (largest first), then city."""
+    return [{"city": r["city"], "wet_days": r["wet_days"], "dry_days": r["dry_days"], "wet_wind_kmh": round(r["wet"], 1),
+             "dry_wind_kmh": round(r["dry"], 1), "diff_kmh": round(r["diff"], 1)}
+            for r in _wet_dry_means(con, "max_wind_kmh", mm, min_each, now_utc)]
+
+
+def wet_dry_temp(con, mm: float = 1.0, min_each: int = 3, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: mean daily average temperature on wet complete days against
+    dry ones, same rules as wet_dry_wind. Two small groups of days in a short
+    window, not a test, and the season can drive the gap: it says nothing
+    about cause. Sorted by absolute difference, then city."""
+    return [{"city": r["city"], "wet_days": r["wet_days"], "dry_days": r["dry_days"], "wet_temp_c": round(r["wet"], 1),
+             "dry_temp_c": round(r["dry"], 1), "diff_c": round(r["diff"], 1)}
+            for r in _wet_dry_means(con, "avg_temp_c", mm, min_each, now_utc)]
