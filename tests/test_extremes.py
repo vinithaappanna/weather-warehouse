@@ -1046,3 +1046,30 @@ def test_temp_wind_correlation_known_values_skips_and_cli(tmp_path):
     p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "tempwind"], cwd=root, capture_output=True, text=True,
                        env={"PYTHONPATH": str(root / "src"), "PATH": ""})
     assert p.returncode == 0 and "Up" in p.stdout and "no statement about cause" in p.stdout
+
+
+def test_wet_dry_wind_known_values_threshold_skips_and_cli(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    from weatherwh import extremes, warehouse
+    db = tmp_path / "w.duckdb"
+    con = warehouse.connect(str(db))
+    t0 = dt.datetime(2026, 1, 1)
+    rows = []
+    for d in range(6):
+        wet = d < 3
+        rows.append({"city": "Gusty", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 5.0,
+                     "precipitation": 4.0 if wet else 0.0, "wind_speed_10m": 40.0 if wet else 10.0})
+        rows.append({"city": "Thin", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 5.0,
+                     "precipitation": 4.0 if d == 0 else 0.0, "wind_speed_10m": 20.0})      # one wet day only: skipped
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 3, 1)
+    out = extremes.wet_dry_wind(con, now_utc=now)
+    assert out == [{"city": "Gusty", "wet_days": 3, "dry_days": 3, "wet_wind_kmh": 40.0, "dry_wind_kmh": 10.0, "diff_kmh": 30.0}]
+    assert extremes.wet_dry_wind(con, mm=5.0, now_utc=now) == []                           # nothing reaches 5 mm
+    assert extremes.wet_dry_wind(con, now_utc=dt.datetime(2026, 1, 1)) == []              # no complete days yet
+    con.close()
+    root = Path(__file__).resolve().parents[1]
+    p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "wetwind"], cwd=root, capture_output=True, text=True,
+                       env={"PYTHONPATH": str(root / "src"), "PATH": ""})
+    assert p.returncode == 0 and "Gusty" in p.stdout and "no statement about cause" in p.stdout

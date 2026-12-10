@@ -634,3 +634,27 @@ def temp_wind_correlation(con, min_days: int = 14, now_utc: dt.datetime | None =
         out.append({"city": city, "days": n, "r": round(r, 3)})
     out.sort(key=lambda x: (-abs(x["r"]), x["city"]))
     return out
+
+
+def wet_dry_wind(con, mm: float = 1.0, min_each: int = 3, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: mean daily peak hourly wind on wet complete days (rain total
+    at or above mm) against dry complete days (below mm), with the day counts
+    and the difference. Cities with fewer than min_each days of either kind
+    are skipped. A comparison of two small groups of days in a short window,
+    not a test: it says nothing about cause. In-progress days are excluded.
+    Sorted by absolute difference (largest first), then city."""
+    rows = con.execute("SELECT city, day, total_precip_mm, max_wind_kmh FROM mart_daily_city "
+                       "WHERE total_precip_mm IS NOT NULL AND max_wind_kmh IS NOT NULL").fetchall()
+    by: dict[str, tuple[list, list]] = {}
+    for city, day, p, w in rows:
+        if day_status(city, day, now_utc) == "complete":
+            by.setdefault(city, ([], []))[0 if p >= mm else 1].append(w)
+    out = []
+    for city, (wet, dry) in by.items():
+        if len(wet) < min_each or len(dry) < min_each:
+            continue
+        mw, md = sum(wet) / len(wet), sum(dry) / len(dry)
+        out.append({"city": city, "wet_days": len(wet), "dry_days": len(dry),
+                    "wet_wind_kmh": round(mw, 1), "dry_wind_kmh": round(md, 1), "diff_kmh": round(mw - md, 1)})
+    out.sort(key=lambda r: (-abs(r["diff_kmh"]), r["city"]))
+    return out

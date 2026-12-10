@@ -10,6 +10,7 @@
   latestanomaly   (latest complete day vs the city's other days in the window, as a z-score)
   weekly [--last N]   (per city and Monday-start week: days, mean temperature, rain, peak wind; last N weeks, default 4)
   tempwind   (per-city correlation of daily average temperature with daily peak wind)
+  wetwind [--mm MM]   (mean daily peak wind on wet vs dry complete days, per city)
   tempslope   (per-city slope of daily average temperature over the window, C per week)
   dailyrange   (per-city mean and largest high-minus-low temperature gap over complete days)
   volatility   (per-city spread of day-to-day changes in average temperature)
@@ -120,6 +121,7 @@ def main(argv=None, con=None) -> int:
     wi = sub.add_parser("wetintensity"); wi.add_argument("--mm", type=_non_negative, default=1.0)
     sub.add_parser("latestanomaly")
     sub.add_parser("tempwind")
+    sub.add_parser("wetwind").add_argument("--mm", type=float, default=1.0)
     sub.add_parser("tempslope")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
@@ -230,6 +232,13 @@ def main(argv=None, con=None) -> int:
               or "no city has enough complete days")
         print("Model output; latest complete day's average against the city's other complete days in this short window (not climate normals). "
               "A z-score in a window that spans a turning season mostly reflects the season; at least 14 days needed.")
+        return 0
+    if args.cmd == "wetwind":
+        ww = extremes.wet_dry_wind(con, args.mm)
+        print("\n".join(f"{r['city']:<14} wet {r['wet_wind_kmh']:>5.1f} km/h ({r['wet_days']} d)  dry {r['dry_wind_kmh']:>5.1f} km/h ({r['dry_days']} d)  "
+                        f"diff {r['diff_kmh']:+.1f}" for r in ww) or "no city has enough wet and dry complete days")
+        print(f"Model output; mean daily peak hourly wind on complete days with at least {args.mm:g} mm of rain against the rest, "
+              "needing 3 of each. Two small groups of days in a short window, no test and no statement about cause.")
         return 0
     if args.cmd == "tempwind":
         tw = extremes.temp_wind_correlation(con)

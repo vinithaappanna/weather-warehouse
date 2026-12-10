@@ -96,6 +96,8 @@ laptop in seconds.
 
 `python scripts/query.py tempwind` gives each city's Pearson correlation between daily average temperature and daily peak wind over complete days (at least 14). It is one linear coefficient on a short window and says nothing about cause.
 
+`python scripts/query.py wetwind [--mm 1]` compares each city's mean daily peak wind on wet complete days with dry ones (at least 3 of each). It compares two small groups of days, runs no test and says nothing about cause.
+
 `python scripts/query.py tempslope` gives each city's least-squares slope of daily average temperature over the complete days in the window (C per week, at least 14 days). It describes this short window, which mostly shows the season turning, and is not a climate trend.
 
 `python scripts/query.py dailyrange` shows each city's mean and largest high-minus-low hourly model temperature gap over complete days, a coarse day-night swing measure.
