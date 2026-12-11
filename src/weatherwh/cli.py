@@ -192,8 +192,8 @@ def main(argv=None, con=None) -> int:
     if args.cmd == "coverage":
         cv = extremes.coverage(con)
         print("\n".join(f"{r['city']:<14} {r['days']:>3} days ({r['complete']} complete, {r['in_progress']} in progress)  "
-                        f"{r['first']} to {r['last']}  missing {r['missing_days']}" for r in cv) or "no days in the mart")
-        print("Counts days in the mart; every other view uses complete days only. Missing days are calendar gaps inside the span.")
+                        f"{r['first']} to {r['last']}  missing {r['missing_days']} (longest gap {r['longest_gap_days']} days)" for r in cv) or "no days in the mart")
+        print("Counts dates in the mart, not hourly completeness. Missing days are gaps inside each city’s stored date span.")
         return 0
     if args.cmd == "windydays":
         ws = extremes.windy_days(con, args.above)

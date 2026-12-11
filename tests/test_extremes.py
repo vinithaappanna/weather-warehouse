@@ -666,10 +666,10 @@ def test_coverage_counts_complete_in_progress_and_gaps(tmp_path):
         return [{"city": city, "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": 20.0,
                  "precipitation": 0.0, "wind_speed_10m": 5.0} for d in offsets]
     con = warehouse.connect(":memory:")
-    warehouse.refresh(con, rows("Oslo", [0, 1, 4]) + rows("Rome", [2]))
+    warehouse.refresh(con, rows("Oslo", [0, 1, 4, 6]) + rows("Rome", [2]))
     out = extremes.coverage(con, now_utc=dt.datetime(2026, 9, 1))
-    assert out[0] == {"city": "Oslo", "days": 3, "complete": 3, "in_progress": 0, "first": "2026-07-01", "last": "2026-07-05", "missing_days": 2}
-    assert out[1]["city"] == "Rome" and out[1]["missing_days"] == 0
+    assert out[0] == {"city": "Oslo", "days": 4, "complete": 4, "in_progress": 0, "first": "2026-07-01", "last": "2026-07-07", "missing_days": 3, "longest_gap_days": 2}
+    assert out[1]["city"] == "Rome" and out[1]["missing_days"] == out[1]["longest_gap_days"] == 0
     assert extremes.coverage(con, now_utc=dt.datetime(2026, 7, 1))[0]["in_progress"] >= 1
     root = Path(__file__).resolve().parents[1]
     db = tmp_path / "c.duckdb"
@@ -678,7 +678,7 @@ def test_coverage_counts_complete_in_progress_and_gaps(tmp_path):
     c2.close()
     r = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "coverage"], cwd=root,
                        capture_output=True, text=True, env={"PYTHONPATH": str(root / "src"), "PATH": ""})
-    assert r.returncode == 0 and "Oslo" in r.stdout and "missing 2" in r.stdout
+    assert r.returncode == 0 and "Oslo" in r.stdout and "missing 2 (longest gap 2 days)" in r.stdout
 
 
 def test_every_cli_command_is_documented():

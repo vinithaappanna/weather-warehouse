@@ -108,4 +108,4 @@ laptop in seconds.
 
 `python scripts/query.py range` lists the complete city-days with the widest spread between the highest and lowest hourly temperature (model output, no threshold).
 
-`python scripts/query.py coverage` shows per city how many days the mart holds, how many are complete versus in progress, the first and last day, and calendar days missing in between. Every other view counts complete days only, so this is the history behind them.
+`python scripts/query.py coverage` shows per city how many days the mart holds, how many are complete versus in progress, the first and last day, and total and longest-run missing dates between them. This measures date coverage, not hourly completeness.
