@@ -185,9 +185,9 @@ def main(argv=None, con=None) -> int:
         return 0
     if args.cmd == "monthly":
         ms = extremes.monthly_summary(con)
-        print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2} days  avg {r['avg_temp_c']}C  rain {r['total_precip_mm']} mm  "
+        print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2}/{r['days_in_month']} days{' (partial)' if r['partial'] else ''}  avg {r['avg_temp_c']}C  rain {r['total_precip_mm']} mm  "
                         f"peak wind {r['peak_wind_kmh']} km/h" for r in ms) or "no complete days")
-        print("Model output over complete days; a month with few days is partial.")
+        print("Model output over ended city-local days. Partial months have fewer day rows than calendar days; rainfall totals are not directly comparable.")
         return 0
     if args.cmd == "coverage":
         cv = extremes.coverage(con)

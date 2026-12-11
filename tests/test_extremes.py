@@ -565,6 +565,7 @@ def test_monthly_summary_aggregates_complete_days_and_partial_months():
     assert len(out) == 1
     m = out[0]
     assert m["city"] == "A" and m["month"] == T0.strftime("%Y-%m") and m["days"] == 2
+    assert m["partial"] and m["days_in_month"] == 30
     assert m["avg_temp_c"] == 12.0 and m["total_precip_mm"] == 3.5 and m["peak_wind_kmh"] == 35.0
     con.close()
 
@@ -1107,3 +1108,16 @@ def test_rain_concentration_shares_floor_and_dry_city():
     assert extremes.rain_concentration(con, min_days=3)[0]["city"] == "A"
     assert extremes.rain_concentration(con, min_days=20) == []
     con.close()
+
+
+def test_monthly_summary_uses_leap_year_calendar_and_flags_missing_day():
+    from weatherwh import extremes
+    with warehouse.connect(":memory:") as con:
+        start = dt.datetime(2028, 2, 1)
+        rows = [{"city": city, "hour": start + dt.timedelta(days=d), "ingested_at": start,
+                 "temperature_2m": 10.0, "precipitation": 1.0, "wind_speed_10m": 5.0}
+                for city, days in [("A", range(29)), ("B", range(1, 29))] for d in days]
+        warehouse.refresh(con, rows)
+        out = extremes.monthly_summary(con, now_utc=dt.datetime(2028, 3, 2, tzinfo=dt.timezone.utc))
+    assert [(r["city"], r["days"], r["days_in_month"], r["partial"]) for r in out] == [
+        ("A", 29, 29, False), ("B", 28, 29, True)]

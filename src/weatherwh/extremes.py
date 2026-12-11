@@ -6,6 +6,7 @@ likely affected. Informational only.
 """
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 from zoneinfo import ZoneInfo
 
@@ -503,11 +504,11 @@ def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -
 
 
 def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
-    """Per city and calendar month over complete days: day count, mean of the
-    daily average temperatures, total rain and the peak hourly wind. Months
-    with only a few days are listed with their day count so a partial month is
-    not read as a full one. In-progress days are excluded. Model output, no
-    thresholds. Sorted by city then month."""
+    """Per city and calendar month: counts, mean temperature, rain and peak wind.
+
+    A month is partial when fewer ended day rows appear than its calendar day
+    count. This checks date coverage, not hourly completeness. Model output.
+    """
     rows = con.execute("SELECT city, day, avg_temp_c, total_precip_mm, max_wind_kmh FROM mart_daily_city").fetchall()
     agg: dict[tuple, dict] = {}
     for city, day, t, mm, w in rows:
@@ -520,10 +521,15 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
         a["rain"] += mm or 0.0
         if w is not None:
             a["wind"] = w if a["wind"] is None else max(a["wind"], w)
-    return [{"city": c, "month": m, "days": a["days"],
-             "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
-             "total_precip_mm": round(a["rain"], 1), "peak_wind_kmh": a["wind"]}
-            for (c, m), a in sorted(agg.items())]
+    out = []
+    for (c, m), a in sorted(agg.items()):
+        year, month = map(int, m.split("-"))
+        days_in_month = calendar.monthrange(year, month)[1]
+        out.append({"city": c, "month": m, "days": a["days"], "days_in_month": days_in_month,
+                    "partial": a["days"] < days_in_month,
+                    "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
+                    "total_precip_mm": round(a["rain"], 1), "peak_wind_kmh": a["wind"]})
+    return out
 
 
 def weekly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:

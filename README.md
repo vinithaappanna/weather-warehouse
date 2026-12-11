@@ -73,7 +73,7 @@ laptop in seconds.
 `python scripts/query.py hottest` lists the complete city-days with the highest hourly temperature (model output, not a heat index).
 
 `python scripts/query.py cold` lists the complete city-days with the lowest hourly temperature (model output, no frost threshold).
-`python scripts/query.py monthly` gives per city and month: complete-day count, mean daily temperature, total rain and peak wind. A month with few days is partial.
+`python scripts/query.py monthly` gives per city and month: complete-day count, mean daily temperature, total rain and peak wind. The command flags partial months and shows available versus calendar days; partial-month rainfall totals are not directly comparable to full-month totals.
 
 `python scripts/query.py freeze [--below C]` counts complete days per city whose lowest hourly temperature is at or below the threshold (default 0 C, a plain default and not an official frost definition), with the share of complete days. Useful as a cold-exposure input for claims or clinic-demand studies.
 
