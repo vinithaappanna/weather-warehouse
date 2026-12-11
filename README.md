@@ -100,7 +100,7 @@ laptop in seconds.
 
 `python scripts/query.py wettemp [--mm 1]` does the same for mean daily average temperature. A turning season can drive the gap; it is two small groups of days, no test, no cause.
 
-`python scripts/query.py rainconc` shows what share of each city's rain fell on its wettest day and its three wettest days over complete days (at least 14). One storm can dominate a short window; it describes this window, not the climate.
+`python scripts/query.py rainconc` shows what share of each city's rain fell on its wettest day and its three wettest days over complete days (at least 14), and lists the positive-rain dates behind the shares (earliest first on ties). One storm can dominate a short window; it describes this window, not the climate.
 
 `python scripts/query.py tempslope` gives each city's least-squares slope of daily average temperature over the complete days in the window (C per week, at least 14 days). It describes this short window, which mostly shows the season turning, and is not a climate trend.
 

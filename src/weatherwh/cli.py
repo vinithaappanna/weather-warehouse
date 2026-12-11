@@ -246,7 +246,7 @@ def main(argv=None, con=None) -> int:
         return 0
     if args.cmd == "rainconc":
         rc = extremes.rain_concentration(con)
-        print("\n".join(f"{r['city']:<14} wettest day {r['top1_share']:>4.0%}, three wettest {r['top3_share']:>4.0%}  of {r['total_mm']:.1f} mm ({r['days']} days)" for r in rc)
+        print("\n".join(f"{r['city']:<14} wettest day {r['top1_share']:>4.0%}, three wettest {r['top3_share']:>4.0%}  of {r['total_mm']:.1f} mm ({r['days']} days)  dates: {', '.join(r['wettest_dates'])}" for r in rc)
               or "no city has enough complete days with rain")
         print("Model output; share of a city's rain over complete days (at least 14) that fell on its wettest day and its three wettest days. "
               "One storm can dominate a short window, so this describes this window and not the climate.")
