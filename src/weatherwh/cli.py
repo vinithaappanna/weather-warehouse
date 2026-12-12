@@ -34,11 +34,18 @@ COLS = "city, day, avg_temp_c, min_temp_c, max_temp_c, total_precip_mm, max_wind
 
 
 def city_history(con, city: str, days: int = 7, complete_only: bool = False,
-                 now_utc: dt.datetime | None = None) -> list[dict]:
+                 now_utc: dt.datetime | None = None, through: dt.date | None = None) -> list[dict]:
     now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
-    query = f"SELECT {COLS} FROM mart_daily_city WHERE lower(city) = lower(?) ORDER BY day DESC"
-    rows = con.execute(query if complete_only else query + " LIMIT ?",
-                       [city] if complete_only else [city, days]).fetchall()
+    query = f"SELECT {COLS} FROM mart_daily_city WHERE lower(city) = lower(?)"
+    params = [city]
+    if through is not None:
+        query += " AND day <= ?"
+        params.append(through)
+    query += " ORDER BY day DESC"
+    if not complete_only:
+        query += " LIMIT ?"
+        params.append(days)
+    rows = con.execute(query, params).fetchall()
     keys = [c.strip() for c in COLS.split(",")]
     out = []
     for r in rows:
@@ -98,12 +105,23 @@ def _positive_int(text: str) -> int:
     return v
 
 
+def _iso_date(text: str) -> dt.date:
+    try:
+        day = dt.date.fromisoformat(text)
+        if day.isoformat() != text:
+            raise ValueError
+        return day
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected a calendar date (YYYY-MM-DD)") from None
+
+
 def main(argv=None, con=None) -> int:
     ap = argparse.ArgumentParser(prog="weather-query")
     ap.add_argument("--db", default="data/warehouse.duckdb")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("city"); c.add_argument("name"); c.add_argument("--days", type=_positive_int, default=7)
     c.add_argument("--complete-only", action="store_true", help="Exclude current and future local dates.")
+    c.add_argument("--through", type=_iso_date, help="Include dates up to and including YYYY-MM-DD.")
     sub.add_parser("latest")
     sub.add_parser("severe")
     sub.add_parser("dry")
@@ -148,7 +166,7 @@ def main(argv=None, con=None) -> int:
         print("the warehouse has no mart_daily_city table yet: run python scripts/daily_update.py first")
         return 1
     if args.cmd == "city":
-        rows = city_history(con, args.name.strip(), args.days, complete_only=args.complete_only)
+        rows = city_history(con, args.name.strip(), args.days, complete_only=args.complete_only, through=args.through)
         if not rows:
             known = [r[0] for r in con.execute("SELECT DISTINCT city FROM mart_daily_city ORDER BY city").fetchall()]
             kind = "ended days" if args.complete_only else "rows"

@@ -73,3 +73,14 @@ def test_city_history_complete_only_filters_before_limiting_by_local_date():
         assert str(cli.city_history(con, "chicago", days=1, now_utc=now)[0]["day"]) == "2026-11-02"
         rows = cli.city_history(con, "chicago", days=1, complete_only=True, now_utc=now)
         assert [str(r["day"]) for r in rows] == ["2026-11-01"]
+
+
+def test_city_history_through_is_inclusive_before_limit_and_validates_date(capsys):
+    import pytest
+
+    with _con() as con:
+        assert cli.main(["city", "Chicago", "--days", "1", "--through", "2026-11-01"], con=con) == 0
+        assert "2026-11-01" in capsys.readouterr().out
+        with pytest.raises(SystemExit) as exc:
+            cli.main(["city", "Chicago", "--through", "2026-11-31"], con=con)
+        assert exc.value.code == 2
