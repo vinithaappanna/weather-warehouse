@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-12 12:05 UTC.
+Generated 2026-12-12 15:05 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-12 | 6.55 | 1.8 | 12.1 | 0.4 | 31.8 | 24 |
-| New York | 2026-12-12 | 5.72 | 3.0 | 9.3 | 0.0 | 18.6 | 24 |
-| Newark | 2026-12-12 | 5.1 | 1.1 | 9.3 | 0.0 | 14.3 | 24 |
-| San Francisco | 2026-12-12 | 9.21 | 6.2 | 13.7 | 0.0 | 13.6 | 24 |
+| Chicago | 2026-12-12 | 6.83 | 1.8 | 13.1 | 0.0 | 30.8 | 24 |
+| New York | 2026-12-12 | 5.84 | 2.9 | 9.3 | 0.0 | 20.4 | 24 |
+| Newark | 2026-12-12 | 5.38 | 1.4 | 9.3 | 0.0 | 19.8 | 24 |
+| San Francisco | 2026-12-12 | 9.16 | 6.1 | 13.3 | 0.0 | 15.2 | 24 |
 | Chicago | 2026-12-11 | 1.45 | -1.7 | 5.4 | 0.0 | 17.4 | 24 |
 | New York | 2026-12-11 | 7.25 | 4.6 | 10.3 | 0.0 | 19.6 | 24 |
 | Newark | 2026-12-11 | 6.98 | 4.4 | 10.5 | 0.0 | 19.0 | 24 |
@@ -68,7 +68,7 @@ Model output in mm over the window; the current day includes forecast hours.
 | San Francisco | 146.3 | 14 |
 | Newark | 111.4 | 7 |
 | New York | 96.5 | 6 |
-| Chicago | 61.6 | 10 |
+| Chicago | 61.2 | 10 |
 
 ## City leaders, 2026-12-11 (latest day complete in every city)
 
@@ -85,10 +85,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | --- |
-| Chicago | 2026-12-12 07:05:45.586812 | 0.0 | 0 | 2026-12-12 23:00:00 |
-| New York | 2026-12-12 07:05:45.586812 | 0.0 | 0 | 2026-12-12 23:00:00 |
-| Newark | 2026-12-12 07:05:45.586812 | 0.0 | 0 | 2026-12-12 23:00:00 |
-| San Francisco | 2026-12-12 07:05:45.586812 | 0.0 | 0 | 2026-12-12 23:00:00 |
+| Chicago | 2026-12-12 10:05:36.641887 | 0.0 | 0 | 2026-12-12 23:00:00 |
+| New York | 2026-12-12 10:05:36.641887 | 0.0 | 0 | 2026-12-12 23:00:00 |
+| Newark | 2026-12-12 10:05:36.641887 | 0.0 | 0 | 2026-12-12 23:00:00 |
+| San Francisco | 2026-12-12 10:05:36.641887 | 0.0 | 0 | 2026-12-12 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 

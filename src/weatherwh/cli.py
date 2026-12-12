@@ -26,22 +26,28 @@ never mistaken for completed observed totals. Thresholds are illustrative."""
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 
 from . import extremes
 
 COLS = "city, day, avg_temp_c, min_temp_c, max_temp_c, total_precip_mm, max_wind_kmh"
 
 
-def city_history(con, city: str, days: int = 7) -> list[dict]:
-    rows = con.execute(
-        f"SELECT {COLS} FROM mart_daily_city WHERE lower(city) = lower(?) "
-        "ORDER BY day DESC LIMIT ?", [city, days]).fetchall()
+def city_history(con, city: str, days: int = 7, complete_only: bool = False,
+                 now_utc: dt.datetime | None = None) -> list[dict]:
+    now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
+    query = f"SELECT {COLS} FROM mart_daily_city WHERE lower(city) = lower(?) ORDER BY day DESC"
+    rows = con.execute(query if complete_only else query + " LIMIT ?",
+                       [city] if complete_only else [city, days]).fetchall()
     keys = [c.strip() for c in COLS.split(",")]
     out = []
     for r in rows:
         d = dict(zip(keys, r))
-        d["status"] = extremes.day_status(d["city"], d["day"])
-        out.append(d)
+        d["status"] = extremes.day_status(d["city"], d["day"], now_utc)
+        if not complete_only or d["status"] == "complete":
+            out.append(d)
+        if len(out) == days:
+            break
     return out
 
 
@@ -97,6 +103,7 @@ def main(argv=None, con=None) -> int:
     ap.add_argument("--db", default="data/warehouse.duckdb")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("city"); c.add_argument("name"); c.add_argument("--days", type=_positive_int, default=7)
+    c.add_argument("--complete-only", action="store_true", help="Exclude current and future local dates.")
     sub.add_parser("latest")
     sub.add_parser("severe")
     sub.add_parser("dry")
@@ -141,10 +148,11 @@ def main(argv=None, con=None) -> int:
         print("the warehouse has no mart_daily_city table yet: run python scripts/daily_update.py first")
         return 1
     if args.cmd == "city":
-        rows = city_history(con, args.name.strip(), args.days)
+        rows = city_history(con, args.name.strip(), args.days, complete_only=args.complete_only)
         if not rows:
             known = [r[0] for r in con.execute("SELECT DISTINCT city FROM mart_daily_city ORDER BY city").fetchall()]
-            print(f"no rows for city {args.name.strip()!r}; the warehouse holds: {', '.join(known)}")
+            kind = "ended days" if args.complete_only else "rows"
+            print(f"no {kind} for city {args.name.strip()!r}; the warehouse holds: {', '.join(known)}")
             return 1
         print(_fmt(rows))
         return 0

@@ -65,3 +65,11 @@ def test_freeze_through_the_documented_script_entry_point(tmp_path):
                            env={"PYTHONPATH": str(root / "src"), "PATH": ""})
         assert r.returncode == 0, r.stderr
         assert "Chicago" in r.stdout and "1 of 1" in r.stdout and "frost definition" in r.stdout
+
+
+def test_city_history_complete_only_filters_before_limiting_by_local_date():
+    now = dt.datetime(2026, 11, 3, 3, tzinfo=dt.timezone.utc)  # still November 2 in Chicago
+    with _con() as con:
+        assert str(cli.city_history(con, "chicago", days=1, now_utc=now)[0]["day"]) == "2026-11-02"
+        rows = cli.city_history(con, "chicago", days=1, complete_only=True, now_utc=now)
+        assert [str(r["day"]) for r in rows] == ["2026-11-01"]
