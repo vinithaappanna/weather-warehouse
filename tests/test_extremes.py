@@ -980,18 +980,22 @@ def test_latest_anomaly_zscore_skips_short_flat_and_cli(tmp_path):
     rows += [{"city": "Short", "hour": t0 + dt.timedelta(days=d), "ingested_at": t0, "temperature_2m": float(d),
               "precipitation": 0.0, "wind_speed_10m": 5.0} for d in range(5)]
     warehouse.refresh(con, rows)
-    now = dt.datetime(2026, 3, 1)
+    now = dt.datetime(2026, 3, 1, 12, tzinfo=dt.timezone.utc)
     out = extremes.latest_anomaly(con, now_utc=now)
     assert len(out) == 1                                      # Flat has no spread, Short has too few days
     r = out[0]
     assert r["city"] == "Chicago" and r["day"] == "2026-01-15" and r["window_mean_c"] == 11.0
     assert r["diff_c"] == 9.0 and r["z"] == 9.0 and r["days"] == 15
     assert extremes.latest_anomaly(con, now_utc=dt.datetime(2026, 1, 1)) == []
+    assert r["days_before_yesterday"] == 44
+    yesterday = extremes.latest_anomaly(con, now_utc=dt.datetime(2026, 1, 16, 12, tzinfo=dt.timezone.utc))
+    assert yesterday[0]["days_before_yesterday"] == 0
+    assert extremes.latest_anomaly(con, min_days=1, now_utc=dt.datetime(2026, 1, 2, 12, tzinfo=dt.timezone.utc)) == []
     con.close()
     root = Path(__file__).resolve().parents[1]
     p = subprocess.run([sys.executable, "scripts/query.py", "--db", str(db), "latestanomaly"], cwd=root, capture_output=True, text=True,
                        env={"PYTHONPATH": str(root / "src"), "PATH": ""})
-    assert p.returncode == 0 and "Chicago" in p.stdout and "not climate normals" in p.stdout
+    assert p.returncode == 0 and "Chicago" in p.stdout and "not climate normals" in p.stdout and "days before local yesterday" in p.stdout
 
 
 def test_weekly_summary_monday_weeks_partial_flag_and_cli(tmp_path):

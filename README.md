@@ -90,7 +90,7 @@ laptop in seconds.
 
 `python scripts/query.py wetintensity [--mm 1]` gives, for days at or above the wet cutoff, each city's mean and largest daily model-output rain and the wet days counted (how much, where `wetdays` says how often). Few wet days make the mean noisy.
 
-`python scripts/query.py latestanomaly` compares each city's latest complete day's average temperature with its other complete days in the window (difference in C and a z-score, at least 14 days). The window is short and spans a turning season, so it is not a comparison with climate normals.
+`python scripts/query.py latestanomaly` compares each city's latest complete day's average temperature with its other complete days in the window (difference in C and a z-score, at least 14 days). If the latest usable date is older than local yesterday, the command shows how far back it is. The window is short and spans a turning season, so it is not a comparison with climate normals.
 
 `python scripts/query.py weekly [--last N]` summarizes each city by Monday-start week over complete days (day count, mean temperature, total rain, peak wind) for the last N weeks (default 4). A week with fewer than 7 complete days is marked partial.
 

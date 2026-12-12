@@ -413,6 +413,7 @@ def latest_anomaly(con, min_days: int = 14, now_utc: dt.datetime | None = None) 
     progress days and days without an average are excluded. Sorted by
     absolute z-score (largest first), then city."""
     import statistics
+    now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
     rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city WHERE avg_temp_c IS NOT NULL ORDER BY city, day").fetchall()
     by: dict[str, list] = {}
     for city, day, t in rows:
@@ -420,7 +421,7 @@ def latest_anomaly(con, min_days: int = 14, now_utc: dt.datetime | None = None) 
             by.setdefault(city, []).append((day, t))
     out = []
     for city, pts in by.items():
-        if len(pts) < min_days:
+        if len(pts) < max(2, min_days):
             continue
         day, last = pts[-1]
         rest = [t for _, t in pts[:-1]]
@@ -429,6 +430,7 @@ def latest_anomaly(con, min_days: int = 14, now_utc: dt.datetime | None = None) 
             continue
         mean = sum(rest) / len(rest)
         out.append({"city": city, "day": day.isoformat(), "avg_temp_c": round(last, 2), "window_mean_c": round(mean, 2),
+                    "days_before_yesterday": (city_today(city, now_utc) - day).days - 1,
                     "diff_c": round(last - mean, 2), "z": round((last - mean) / sd, 2), "days": len(pts)})
     out.sort(key=lambda r: (-abs(r["z"]), r["city"]))
     return out

@@ -232,7 +232,8 @@ def main(argv=None, con=None) -> int:
     if args.cmd == "latestanomaly":
         la = extremes.latest_anomaly(con)
         print("\n".join(f"{r['city']:<14} {r['day']}  {r['avg_temp_c']:>6.1f} C vs window mean {r['window_mean_c']:.1f} C  "
-                        f"({r['diff_c']:+.1f} C, z {r['z']:+.2f}, {r['days']} days)" for r in la)
+                        f"({r['diff_c']:+.1f} C, z {r['z']:+.2f}, {r['days']} days)"
+                        + (f"  [{r['days_before_yesterday']} days before local yesterday]" if r['days_before_yesterday'] else "") for r in la)
               or "no city has enough complete days")
         print("Model output; latest complete day's average against the city's other complete days in this short window (not climate normals). "
               "A z-score in a window that spans a turning season mostly reflects the season; at least 14 days needed.")
