@@ -34,10 +34,14 @@ COLS = "city, day, avg_temp_c, min_temp_c, max_temp_c, total_precip_mm, max_wind
 
 
 def city_history(con, city: str, days: int = 7, complete_only: bool = False,
-                 now_utc: dt.datetime | None = None, through: dt.date | None = None) -> list[dict]:
+                 now_utc: dt.datetime | None = None, through: dt.date | None = None,
+                 since: dt.date | None = None) -> list[dict]:
     now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
     query = f"SELECT {COLS} FROM mart_daily_city WHERE lower(city) = lower(?)"
     params = [city]
+    if since is not None:
+        query += " AND day >= ?"
+        params.append(since)
     if through is not None:
         query += " AND day <= ?"
         params.append(through)
@@ -130,6 +134,7 @@ def main(argv=None, con=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("city"); c.add_argument("name"); c.add_argument("--days", type=_positive_int, default=7)
     c.add_argument("--complete-only", action="store_true", help="Exclude current and future local dates.")
+    c.add_argument("--since", type=_iso_date, help="Include dates starting at YYYY-MM-DD.")
     c.add_argument("--through", type=_iso_date, help="Include dates up to and including YYYY-MM-DD.")
     latest = sub.add_parser("latest")
     latest.add_argument("--complete-only", action="store_true", help="Exclude current and future local dates.")
@@ -164,6 +169,8 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("tempslope")
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
+    if args.cmd == "city" and args.since and args.through and args.since > args.through:
+        ap.error("--since must be on or before --through")
     if con is None:
         import duckdb
         try:
@@ -176,7 +183,7 @@ def main(argv=None, con=None) -> int:
         print("the warehouse has no mart_daily_city table yet: run python scripts/daily_update.py first")
         return 1
     if args.cmd == "city":
-        rows = city_history(con, args.name.strip(), args.days, complete_only=args.complete_only, through=args.through)
+        rows = city_history(con, args.name.strip(), args.days, complete_only=args.complete_only, through=args.through, since=args.since)
         if not rows:
             known = [r[0] for r in con.execute("SELECT DISTINCT city FROM mart_daily_city ORDER BY city").fetchall()]
             kind = "ended days" if args.complete_only else "rows"

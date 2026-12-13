@@ -91,3 +91,14 @@ def test_latest_complete_only_uses_city_local_dates_and_omits_empty_cities():
         now = dt.datetime(2026, 11, 3, 3, tzinfo=dt.timezone.utc)
         rows = cli.latest_by_city(con, complete_only=True, now_utc=now)
     assert [(r["city"], str(r["day"])) for r in rows] == [("Chicago", "2026-11-01")]
+
+
+def test_city_history_since_and_through_include_boundaries(capsys):
+    import pytest
+    with _con() as con:
+        assert cli.main(["city", "Chicago", "--since", "2026-11-02", "--through", "2026-11-02"], con=con) == 0
+        out = capsys.readouterr().out
+        assert "2026-11-02" in out and "2026-11-01" not in out
+        with pytest.raises(SystemExit) as exc:
+            cli.main(["city", "Chicago", "--since", "2026-11-03", "--through", "2026-11-02"], con=con)
+        assert exc.value.code == 2
