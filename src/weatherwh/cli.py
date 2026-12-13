@@ -58,12 +58,21 @@ def city_history(con, city: str, days: int = 7, complete_only: bool = False,
     return out
 
 
-def latest_by_city(con) -> list[dict]:
-    rows = con.execute(
-        f"SELECT {COLS} FROM mart_daily_city m WHERE day = "
-        "(SELECT max(day) FROM mart_daily_city x WHERE x.city = m.city) ORDER BY city").fetchall()
+def latest_by_city(con, complete_only: bool = False, now_utc: dt.datetime | None = None) -> list[dict]:
+    now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
+    query = f"SELECT {COLS} FROM mart_daily_city m "
+    if not complete_only:
+        query += "WHERE day = (SELECT max(day) FROM mart_daily_city x WHERE x.city = m.city) "
+    rows = con.execute(query + "ORDER BY city, day DESC").fetchall()
     keys = [c.strip() for c in COLS.split(",")]
-    return [dict(zip(keys, r), status=extremes.day_status(r[0], r[1])) for r in rows]
+    latest = {}
+    for row in rows:
+        city, day = row[:2]
+        if city not in latest:
+            status = extremes.day_status(city, day, now_utc)
+            if not complete_only or status == "complete":
+                latest[city] = dict(zip(keys, row), status=status)
+    return list(latest.values())
 
 
 def _fmt(rows: list[dict]) -> str:
@@ -122,7 +131,8 @@ def main(argv=None, con=None) -> int:
     c = sub.add_parser("city"); c.add_argument("name"); c.add_argument("--days", type=_positive_int, default=7)
     c.add_argument("--complete-only", action="store_true", help="Exclude current and future local dates.")
     c.add_argument("--through", type=_iso_date, help="Include dates up to and including YYYY-MM-DD.")
-    sub.add_parser("latest")
+    latest = sub.add_parser("latest")
+    latest.add_argument("--complete-only", action="store_true", help="Exclude current and future local dates.")
     sub.add_parser("severe")
     sub.add_parser("dry")
     sub.add_parser("swings")
@@ -175,7 +185,9 @@ def main(argv=None, con=None) -> int:
         print(_fmt(rows))
         return 0
     if args.cmd == "latest":
-        print(_fmt(latest_by_city(con)))
+        print(_fmt(latest_by_city(con, complete_only=args.complete_only)))
+        if args.complete_only:
+            print("Model output on ended local dates only; cities without an ended date are omitted.")
         return 0
     if args.cmd == "windy":
         ws = extremes.windiest_days(con)

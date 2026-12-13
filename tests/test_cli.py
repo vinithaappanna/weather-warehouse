@@ -84,3 +84,10 @@ def test_city_history_through_is_inclusive_before_limit_and_validates_date(capsy
         with pytest.raises(SystemExit) as exc:
             cli.main(["city", "Chicago", "--through", "2026-11-31"], con=con)
         assert exc.value.code == 2
+
+
+def test_latest_complete_only_uses_city_local_dates_and_omits_empty_cities():
+    with _con() as con:
+        now = dt.datetime(2026, 11, 3, 3, tzinfo=dt.timezone.utc)
+        rows = cli.latest_by_city(con, complete_only=True, now_utc=now)
+    assert [(r["city"], str(r["day"])) for r in rows] == [("Chicago", "2026-11-01")]
