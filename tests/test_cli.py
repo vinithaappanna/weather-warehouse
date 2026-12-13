@@ -102,3 +102,9 @@ def test_city_history_since_and_through_include_boundaries(capsys):
         with pytest.raises(SystemExit) as exc:
             cli.main(["city", "Chicago", "--since", "2026-11-03", "--through", "2026-11-02"], con=con)
         assert exc.value.code == 2
+
+
+def test_city_output_distinguishes_missing_values_from_zero():
+    row = {"city": "Chicago", "day": dt.date(2026, 12, 1), "avg_temp_c": None,
+           "total_precip_mm": 0.0, "max_wind_kmh": None, "status": "complete"}
+    assert "avg n/a  rain 0.0 mm  wind n/a" in cli._fmt([row])

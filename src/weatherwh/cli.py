@@ -82,9 +82,12 @@ def latest_by_city(con, complete_only: bool = False, now_utc: dt.datetime | None
 def _fmt(rows: list[dict]) -> str:
     if not rows:
         return "no rows"
+    def measurement(value, unit):
+        return "n/a" if value is None else f"{value}{unit}"
+
     return "\n".join(
-        f"{r['city']:<14} {r['day']} avg {r['avg_temp_c']}C  "
-        f"rain {r['total_precip_mm']} mm  wind {r['max_wind_kmh']} km/h  [{r['status']}]"
+        f"{r['city']:<14} {r['day']} avg {measurement(r['avg_temp_c'], 'C')}  "
+        f"rain {measurement(r['total_precip_mm'], ' mm')}  wind {measurement(r['max_wind_kmh'], ' km/h')}  [{r['status']}]"
         for r in rows)
 
 

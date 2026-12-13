@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-13 15:04 UTC.
+Generated 2026-12-13 20:04 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-13 | 1.71 | -0.8 | 5.6 | 0.0 | 22.1 | 24 |
-| New York | 2026-12-13 | 6.2 | 1.7 | 11.8 | 0.0 | 16.6 | 24 |
-| Newark | 2026-12-13 | 5.15 | -0.1 | 12.1 | 0.0 | 16.6 | 24 |
-| San Francisco | 2026-12-13 | 8.97 | 5.2 | 14.7 | 0.0 | 9.7 | 24 |
+| Chicago | 2026-12-13 | 1.82 | -0.8 | 5.6 | 0.0 | 22.1 | 24 |
+| New York | 2026-12-13 | 6.68 | 1.7 | 13.2 | 0.0 | 17.4 | 24 |
+| Newark | 2026-12-13 | 5.69 | -0.1 | 13.3 | 0.0 | 17.0 | 24 |
+| San Francisco | 2026-12-13 | 8.56 | 5.0 | 13.2 | 0.0 | 10.5 | 24 |
 | Chicago | 2026-12-12 | 6.95 | 1.8 | 13.2 | 0.8 | 33.5 | 24 |
 | New York | 2026-12-12 | 6.15 | 3.1 | 9.5 | 0.0 | 23.3 | 24 |
 | Newark | 2026-12-12 | 5.71 | 2.1 | 9.9 | 0.0 | 20.8 | 24 |
@@ -41,7 +41,7 @@ Hours at or above 30C / at or below 0C and degree-hours beyond each threshold. I
 
 | city | heat hours | cold hours | heat degree-hours | cold degree-hours |
 | --- | ---: | ---: | ---: | ---: |
-| Chicago | 0 | 45 | 0.0 | 23.5 |
+| Chicago | 0 | 45 | 0.0 | 21.9 |
 | New York | 0 | 0 | 0.0 | 0.0 |
 | Newark | 0 | 2 | 0.0 | 0.1 |
 | San Francisco | 0 | 0 | 0.0 | 0.0 |
@@ -85,10 +85,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | --- |
-| Chicago | 2026-12-13 10:04:08.808126 | 0.0 | 0 | 2026-12-13 23:00:00 |
-| New York | 2026-12-13 10:04:08.808126 | 0.0 | 0 | 2026-12-13 23:00:00 |
-| Newark | 2026-12-13 10:04:08.808126 | 0.0 | 0 | 2026-12-13 23:00:00 |
-| San Francisco | 2026-12-13 10:04:08.808126 | 0.0 | 0 | 2026-12-13 23:00:00 |
+| Chicago | 2026-12-13 15:04:09.226655 | 0.0 | 0 | 2026-12-13 23:00:00 |
+| New York | 2026-12-13 15:04:09.226655 | 0.0 | 0 | 2026-12-13 23:00:00 |
+| Newark | 2026-12-13 15:04:09.226655 | 0.0 | 0 | 2026-12-13 23:00:00 |
+| San Francisco | 2026-12-13 15:04:09.226655 | 0.0 | 0 | 2026-12-13 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
