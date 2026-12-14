@@ -95,7 +95,7 @@ laptop in seconds.
 
 `python scripts/query.py latestanomaly` compares each city's latest complete day's average temperature with its other complete days in the window (difference in C and a z-score, at least 14 days). If the latest usable date is older than local yesterday, the command shows how far back it is. The window is short and spans a turning season, so it is not a comparison with climate normals.
 
-`python scripts/query.py weekly [--last N]` summarizes each city by Monday-start week over complete days (day count, mean temperature, total rain, peak wind) for the last N weeks (default 4). A week with fewer than 7 complete days is marked partial.
+`python scripts/query.py weekly [--last N]` summarizes each city by Monday-start week over complete days (day count, mean temperature, total rain, peak wind) for the last N weeks (default 4). A week with fewer than 7 complete days is marked partial. On `weekly` and `monthly`, `--full-periods` omits partial periods; it checks dates, not hourly completeness.
 
 `python scripts/query.py tempwind` gives each city's Pearson correlation between daily average temperature and daily peak wind over complete days (at least 14). It is one linear coefficient on a short window and says nothing about cause.
 

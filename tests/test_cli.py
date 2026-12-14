@@ -121,3 +121,15 @@ def test_monthly_and_weekly_rain_distinguish_partial_and_absent_measurements(cap
             assert 'rain n/a (0/1 rain values)' in output
             assert 'avg 12.0C (1/2 temp values)' in output
             assert 'peak wind n/a (0/1 wind values)' in output
+
+
+def test_full_periods_filters_before_week_limit_and_can_omit_all_months(capsys):
+    with warehouse.connect(':memory:') as con:
+        con.execute('CREATE TABLE mart_daily_city(city VARCHAR, day DATE, avg_temp_c DOUBLE, total_precip_mm DOUBLE, max_wind_kmh DOUBLE)')
+        con.executemany('INSERT INTO mart_daily_city VALUES (?, ?, ?, ?, ?)',
+                        [('A', dt.date(2026, 11, 2) + dt.timedelta(days=d), 12, 0, 10) for d in range(8)])
+        assert cli.main(['weekly', '--last', '1', '--full-periods'], con=con) == 0
+        out = capsys.readouterr().out
+        assert '2026-11-02' in out and '2026-11-09' not in out
+        assert cli.main(['monthly', '--full-periods'], con=con) == 0
+        assert 'no full calendar months' in capsys.readouterr().out
