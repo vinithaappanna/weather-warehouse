@@ -516,13 +516,14 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     for city, day, t, mm, w in rows:
         if day_status(city, day, now_utc) != "complete":
             continue
-        a = agg.setdefault((city, day.strftime("%Y-%m")), {"days": 0, "temps": [], "rain": [], "wind": None})
+        a = agg.setdefault((city, day.strftime("%Y-%m")), {"days": 0, "temps": [], "rain": [], "wind": None, "wind_days": 0})
         a["days"] += 1
         if t is not None:
             a["temps"].append(t)
         if mm is not None:
             a["rain"].append(mm)
         if w is not None:
+            a["wind_days"] += 1
             a["wind"] = w if a["wind"] is None else max(a["wind"], w)
     out = []
     for (c, m), a in sorted(agg.items()):
@@ -532,7 +533,8 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
                     "partial": a["days"] < days_in_month,
                     "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
                     "total_precip_mm": round(sum(a["rain"]), 1) if a["rain"] else None,
-                    "rain_days_with_data": len(a["rain"]), "peak_wind_kmh": a["wind"]})
+                    "rain_days_with_data": len(a["rain"]), "temp_days_with_data": len(a["temps"]),
+                    "wind_days_with_data": a["wind_days"], "peak_wind_kmh": a["wind"]})
     return out
 
 
@@ -550,18 +552,20 @@ def weekly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
         if day_status(city, day, now_utc) != "complete":
             continue
         monday = day - dt.timedelta(days=day.weekday())
-        a = agg.setdefault((city, monday), {"days": 0, "temps": [], "rain": [], "wind": None})
+        a = agg.setdefault((city, monday), {"days": 0, "temps": [], "rain": [], "wind": None, "wind_days": 0})
         a["days"] += 1
         if t is not None:
             a["temps"].append(t)
         if mm is not None:
             a["rain"].append(mm)
         if w is not None:
+            a["wind_days"] += 1
             a["wind"] = w if a["wind"] is None else max(a["wind"], w)
     return [{"city": c, "week_start": m.isoformat(), "days": a["days"], "partial": a["days"] < 7,
              "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
              "total_precip_mm": round(sum(a["rain"]), 1) if a["rain"] else None,
-                    "rain_days_with_data": len(a["rain"]), "peak_wind_kmh": a["wind"]}
+                    "rain_days_with_data": len(a["rain"]), "temp_days_with_data": len(a["temps"]),
+                    "wind_days_with_data": a["wind_days"], "peak_wind_kmh": a["wind"]}
             for (c, m), a in sorted(agg.items())]
 
 

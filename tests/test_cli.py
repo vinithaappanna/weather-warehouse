@@ -113,9 +113,11 @@ def test_city_output_distinguishes_missing_values_from_zero():
 def test_monthly_and_weekly_rain_distinguish_partial_and_absent_measurements(capsys):
     with warehouse.connect(':memory:') as con:
         con.execute('CREATE TABLE mart_daily_city(city VARCHAR, day DATE, avg_temp_c DOUBLE, total_precip_mm DOUBLE, max_wind_kmh DOUBLE)')
-        con.execute("INSERT INTO mart_daily_city VALUES ('A', '2026-11-02', 12, NULL, 10), ('A', '2026-11-03', 12, 0, 10), ('B', '2026-11-02', 12, NULL, 10)")
+        con.execute("INSERT INTO mart_daily_city VALUES ('A', '2026-11-02', NULL, NULL, NULL), ('A', '2026-11-03', 12, 0, 10), ('B', '2026-11-02', NULL, NULL, NULL)")
         for command in ('monthly', 'weekly'):
             assert cli.main([command], con=con) == 0
             output = capsys.readouterr().out
             assert 'rain 0.0 mm (1/2 rain values)' in output
             assert 'rain n/a (0/1 rain values)' in output
+            assert 'avg 12.0C (1/2 temp values)' in output
+            assert 'peak wind n/a (0/1 wind values)' in output

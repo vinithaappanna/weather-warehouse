@@ -223,24 +223,24 @@ def main(argv=None, con=None) -> int:
               or "no complete days")
         print(f"Degree days vs a {args.base:g} C base from daily average model temperature; illustrative base, coarse proxy.")
         return 0
-    def period_rain(row):
-        total = row["total_precip_mm"]
-        n = row["rain_days_with_data"]
-        return ("n/a" if total is None else f"{total} mm") + (f" ({n}/{row['days']} rain values)" if n < row["days"] else "")
+    def period_measure(row, key, days_key, unit, label):
+        value = row[key]
+        n = row[days_key]
+        return ("n/a" if value is None else f"{value}{unit}") + (f" ({n}/{row['days']} {label} values)" if n < row["days"] else "")
 
     if args.cmd == "weekly":
         ws = extremes.weekly_summary(con)
         weeks = sorted({r["week_start"] for r in ws})[-args.last:]
         ws = [r for r in ws if r["week_start"] in weeks]
-        print("\n".join(f"{r['city']:<14} week of {r['week_start']} {r['days']}{'*' if r['partial'] else ' '} days  avg {r['avg_temp_c']}C  "
-                        f"rain {period_rain(r)}  peak wind {r['peak_wind_kmh']} km/h" for r in ws) or "no complete days")
-        print("Model output over complete days, weeks start Monday. * marks a partial week (under 7 complete days); do not compare it with a full week's rain total. Rain coverage is shown when a day value is missing.")
+        print("\n".join(f"{r['city']:<14} week of {r['week_start']} {r['days']}{'*' if r['partial'] else ' '} days  avg {period_measure(r, 'avg_temp_c', 'temp_days_with_data', 'C', 'temp')}  "
+                        f"rain {period_measure(r, 'total_precip_mm', 'rain_days_with_data', ' mm', 'rain')}  peak wind {period_measure(r, 'peak_wind_kmh', 'wind_days_with_data', ' km/h', 'wind')}" for r in ws) or "no complete days")
+        print("Model output over complete days, weeks start Monday. * marks a partial week (under 7 complete days); do not compare it with a full week's rain total. Coverage is shown when a day value is missing.")
         return 0
     if args.cmd == "monthly":
         ms = extremes.monthly_summary(con)
-        print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2}/{r['days_in_month']} days{' (partial)' if r['partial'] else ''}  avg {r['avg_temp_c']}C  rain {period_rain(r)}  "
-                        f"peak wind {r['peak_wind_kmh']} km/h" for r in ms) or "no complete days")
-        print("Model output over ended city-local days. Partial months have fewer day rows than calendar days; rainfall totals are not directly comparable. Rain coverage is shown when a day value is missing.")
+        print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2}/{r['days_in_month']} days{' (partial)' if r['partial'] else ''}  avg {period_measure(r, 'avg_temp_c', 'temp_days_with_data', 'C', 'temp')}  rain {period_measure(r, 'total_precip_mm', 'rain_days_with_data', ' mm', 'rain')}  "
+                        f"peak wind {period_measure(r, 'peak_wind_kmh', 'wind_days_with_data', ' km/h', 'wind')}" for r in ms) or "no complete days")
+        print("Model output over ended city-local days. Partial months have fewer day rows than calendar days; rainfall totals are not directly comparable. Coverage is shown when a day value is missing.")
         return 0
     if args.cmd == "coverage":
         cv = extremes.coverage(con)
