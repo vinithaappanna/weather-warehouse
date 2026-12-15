@@ -23,6 +23,12 @@ def main() -> int:
         if n:
             print(f"{city.name}: fetched {n} hourly rows")
 
+    if fetch_failures:
+        for issue in fetch_failures:
+            print(f"QUALITY ISSUE: {issue}")
+        print("Refresh stopped before writing: at least one city fetch failed.")
+        return 1
+
     (ROOT / "data").mkdir(exist_ok=True)
     REPORTS.mkdir(exist_ok=True)
 
@@ -34,12 +40,17 @@ def main() -> int:
     # Freshness is evaluated right after this run's own ingest, so the overnight
     # gap between rounds (3pm to 7am) cannot trip it: each run loads new hours stamped
     # now. It fails only if a run loads nothing new for over 6h (a stalled upstream).
-    issues = (fetch_failures + quality.run_all(con) + quality.check_all_cities_present(con)
+    issues = (quality.run_all(con) + quality.check_all_cities_present(con)
               + quality.check_fresh_fetch(con))
     for city, hr in sorted(quality.latest_available_hour(con).items()):
         print(f"latest available hour {city}: {hr}")
     for issue in issues:
         print(f"QUALITY ISSUE: {issue}")
+
+    if issues:
+        con.close()
+        print("Snapshot and report unchanged: warehouse quality checks failed.")
+        return 1
 
     # The DuckDB file is gitignored; the committed CSV is the durable store.
     # Merge its history back into the mart first (so the snapshot grows
@@ -64,7 +75,7 @@ def main() -> int:
         print("wrote wind chart")
     print("wrote reports/dashboard.md")
     con.close()
-    return 1 if issues else 0
+    return 0
 
 
 if __name__ == "__main__":
