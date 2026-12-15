@@ -1,6 +1,9 @@
 """DuckDB warehouse: raw layer, staging model, and daily-summary mart."""
 from __future__ import annotations
 
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
 import duckdb
 
 from .config import HOURLY_VARIABLES
@@ -164,10 +167,19 @@ def export_mart_csv(con, path) -> int:
     cur = con.execute("SELECT * FROM mart_daily_city ORDER BY day, city")
     cols = [d[0] for d in cur.description]
     rows = cur.fetchall()
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        writer = csv_mod.writer(fh)
-        writer.writerow(cols)
-        writer.writerows(rows)
+    path = Path(path)
+    temp = None
+    try:
+        with NamedTemporaryFile(mode="w", newline="", encoding="utf-8", delete=False,
+                                dir=path.parent, prefix=f".{path.name}-") as fh:
+            temp = Path(fh.name)
+            writer = csv_mod.writer(fh)
+            writer.writerow(cols)
+            writer.writerows(rows)
+        temp.replace(path)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
     return len(rows)
 
 

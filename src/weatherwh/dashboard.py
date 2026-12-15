@@ -692,7 +692,7 @@ def _plot_daily_bars(con, column: str, out_path, ylabel: str, title: str,
         ax.axhline(ref_line, color="black", linestyle="--", linewidth=1, label=ref_label)
     ax.set_xticks([i + 0.4 - width / 2 for i in range(len(days))])
     ax.set_xticklabels([str(d)[5:] for d in days], rotation=60, fontsize=7)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=8, framealpha=1)
     ax.set_ylabel(ylabel)
     ax.set_title(title + "\nhatched = day in progress, includes forecast hours", fontsize=11)
     fig.tight_layout()

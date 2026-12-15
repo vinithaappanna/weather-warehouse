@@ -329,3 +329,27 @@ def test_mart_consistency_flags_corrupted_aggregates_and_is_wired_into_run_all(c
     con.execute("UPDATE mart_daily_city SET total_precip_mm = -1, hours_observed = 30")
     out = quality.check_mart_consistency(con)
     assert any("negative rain" in i for i in out) and any("not in 1..24" in i for i in out)
+
+
+def test_snapshot_export_does_not_replace_prior_csv_on_partial_write(tmp_path, monkeypatch):
+    import csv
+    from unittest.mock import Mock
+
+    out = tmp_path / 'mart.csv'
+    out.write_bytes(b'old,snapshot\n')
+    con = warehouse.connect()
+    warehouse.refresh(con, make_rows())
+    write = Mock()
+    write.writerows.side_effect = OSError('write failed')
+    def writer(fh):
+        write.writerow.side_effect = lambda cols: fh.write(','.join(cols) + '\n')
+        return write
+
+    monkeypatch.setattr(csv, 'writer', writer)
+    try:
+        with pytest.raises(OSError, match='write failed'):
+            warehouse.export_mart_csv(con, out)
+    finally:
+        con.close()
+    write.writerow.assert_called_once()  # failure came after starting the CSV
+    assert out.read_bytes() == b'old,snapshot\n' and list(tmp_path.iterdir()) == [out]
