@@ -133,3 +133,11 @@ def test_full_periods_filters_before_week_limit_and_can_omit_all_months(capsys):
         assert '2026-11-02' in out and '2026-11-09' not in out
         assert cli.main(['monthly', '--full-periods'], con=con) == 0
         assert 'no full calendar months' in capsys.readouterr().out
+
+
+def test_city_distinguishes_unknown_city_from_empty_date_filter(capsys):
+    with _con() as con:
+        assert cli.main(["city", "chicago", "--through", "2026-10-01"], con=con) == 1
+        assert "no dates match the filters" in capsys.readouterr().out
+        assert cli.main(["city", "Nowhere"], con=con) == 1
+        assert "unknown city" in capsys.readouterr().out

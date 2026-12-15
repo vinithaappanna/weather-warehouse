@@ -191,8 +191,12 @@ def main(argv=None, con=None) -> int:
         rows = city_history(con, args.name.strip(), args.days, complete_only=args.complete_only, through=args.through, since=args.since)
         if not rows:
             known = [r[0] for r in con.execute("SELECT DISTINCT city FROM mart_daily_city ORDER BY city").fetchall()]
-            kind = "ended days" if args.complete_only else "rows"
-            print(f"no {kind} for city {args.name.strip()!r}; the warehouse holds: {', '.join(known)}")
+            city = args.name.strip()
+            if any(c.lower() == city.lower() for c in known):
+                kind = "ended local dates" if args.complete_only else "dates"
+                print(f"no {kind} match the filters for city {city!r}")
+            else:
+                print(f"unknown city {city!r}; the warehouse holds: {', '.join(known)}")
             return 1
         print(_fmt(rows))
         return 0
