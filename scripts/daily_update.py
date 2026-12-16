@@ -56,7 +56,13 @@ def main() -> int:
     # Merge its history back into the mart first (so the snapshot grows
     # monotonically across fresh checkouts), then re-export.
     csv_path = ROOT / "data" / "mart_daily_city.csv"
-    merged = warehouse.merge_mart_csv(con, csv_path)
+    try:
+        merged = warehouse.merge_mart_csv(con, csv_path)
+    except (ValueError, warehouse.duckdb.Error) as exc:
+        con.close()
+        print(f"QUALITY ISSUE: could not restore the historical snapshot: {exc}")
+        print("Snapshot and report unchanged.")
+        return 1
     if merged:
         print(f"restored {merged} historical city-days from CSV snapshot")
     written = warehouse.export_mart_csv(con, csv_path)

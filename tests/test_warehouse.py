@@ -353,3 +353,25 @@ def test_snapshot_export_does_not_replace_prior_csv_on_partial_write(tmp_path, m
         con.close()
     write.writerow.assert_called_once()  # failure came after starting the CSV
     assert out.read_bytes() == b'old,snapshot\n' and list(tmp_path.iterdir()) == [out]
+
+
+@pytest.mark.parametrize('malformed', ['duplicate', 'missing city', 'missing day'])
+def test_merge_snapshot_rejects_invalid_keys_before_restoring_rows(tmp_path, malformed):
+    snap = tmp_path / 'mart.csv'
+    with warehouse.connect() as old:
+        warehouse.refresh(old, make_rows(day=dt.datetime(2026, 11, 1)))
+        warehouse.export_mart_csv(old, snap)
+    header, row = snap.read_text().splitlines()
+    fields = row.split(',')
+    if malformed == 'duplicate':
+        bad = row
+    else:
+        fields[1 if malformed == 'missing city' else 0] = ''
+        bad = ','.join(fields)
+    snap.write_text(f'{header}\n{row}\n{bad}\n')
+    with warehouse.connect() as con:
+        warehouse.refresh(con, make_rows())
+        before = con.execute('SELECT * FROM mart_daily_city').fetchall()
+        with pytest.raises(ValueError, match='missing or duplicate city-day'):
+            warehouse.merge_mart_csv(con, snap)
+        assert con.execute('SELECT * FROM mart_daily_city').fetchall() == before

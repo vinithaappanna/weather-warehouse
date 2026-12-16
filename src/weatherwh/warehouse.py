@@ -189,6 +189,7 @@ def merge_mart_csv(con, path) -> int:
     mart_daily_city. Freshly rebuilt rows win on overlap; rows older than the
     ingest window are restored, so the committed snapshot grows monotonically
     instead of shrinking to the API window after a fresh checkout.
+    Rejects missing or duplicate city-day keys before inserting any rows.
     Returns rows merged."""
     import os
 
@@ -212,6 +213,14 @@ def merge_mart_csv(con, path) -> int:
         FROM read_csv_auto('{safe}', header=true)
         """
     )
+    invalid_keys = _scalar(con, """
+        SELECT count(*) FROM (
+          SELECT city, day FROM _mart_hist GROUP BY city, day
+          HAVING city IS NULL OR trim(city) = '' OR day IS NULL OR count(*) > 1
+        ) invalid_keys
+    """)
+    if invalid_keys:
+        raise ValueError(f"historical snapshot has {invalid_keys} missing or duplicate city-day key(s)")
     _run(con,
         """
         INSERT INTO mart_daily_city
