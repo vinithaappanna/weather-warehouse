@@ -65,6 +65,13 @@ def main() -> int:
         return 1
     if merged:
         print(f"restored {merged} historical city-days from CSV snapshot")
+        restored_issues = quality.check_mart_consistency(con)
+        if restored_issues:
+            con.close()
+            for issue in restored_issues:
+                print(f"QUALITY ISSUE: restored mart: {issue}")
+            print("Snapshot and report unchanged: restored mart quality checks failed.")
+            return 1
     written = warehouse.export_mart_csv(con, csv_path)
     print(f"exported {written} mart rows to data/mart_daily_city.csv")
 
