@@ -640,14 +640,12 @@ def plot_avg_temp(con, out_path, today: dt.date | None = None) -> bool:
         ax.plot([p[0] for p in points], [p[1] for p in points], marker="o",
                 markersize=3, label=city)
     if today <= last_day:
-        # Shade from start of today through the end of the last data day so the
-        # forecast region is visible even when it covers only today.
-        ax.axvspan(today - dt.timedelta(days=0.5), last_day + dt.timedelta(days=0.5),
-                   color="grey", alpha=0.15)
-        mid = today + (last_day - today) / 2
-        ax.annotate("forecast", xy=(mid, ax.get_ylim()[0] + 1),
-                    ha="center", fontsize=8, color="dimgrey")
-    ax.set_title("Average daily temperature by city (Open-Meteo forecast model data; shaded = forecast)\n"
+        # Convert to datetimes before shifting by half a day. A date drops
+        # the sub-day portion of a timedelta, collapsing a one-day band.
+        left = dt.datetime.combine(today, dt.time.min) - dt.timedelta(hours=12)
+        right = dt.datetime.combine(last_day, dt.time.min) + dt.timedelta(hours=12)
+        ax.axvspan(left, right, color="grey", alpha=0.18, label="Includes forecast hours")
+    ax.set_title("Average daily temperature by city (Open-Meteo forecast model data)\n"
                  "past days are model past_days output, not ground-station observations",
                  fontsize=11)
     ax.set_ylabel("deg C")

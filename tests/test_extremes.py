@@ -1134,3 +1134,28 @@ def test_rain_concentration_does_not_list_dry_dates_and_breaks_ties_by_date():
         (row,) = extremes.rain_concentration(con, min_days=8)
     assert row["wettest_dates"] == [(T0 + dt.timedelta(days=d)).date().isoformat() for d in (1, 4)]
     assert row["top1_share"] == 0.5 and row["top3_share"] == 1
+
+
+def test_average_temperature_forecast_band_has_width_for_one_day(tmp_path, monkeypatch):
+    import datetime as dt
+    from matplotlib.axes import Axes
+    from weatherwh import dashboard
+    from test_warehouse import make_rows
+
+    today = dt.date(2026, 12, 16)
+    spans = []
+    old = Axes.axvspan
+
+    def capture(self, left, right, **kwargs):
+        spans.append((left, right, kwargs['label']))
+        return old(self, left, right, **kwargs)
+
+    monkeypatch.setattr(Axes, 'axvspan', capture)
+    with warehouse.connect() as con:
+        warehouse.refresh(con, make_rows(day=dt.datetime(2026, 12, 16), hours=24))
+        assert dashboard.plot_avg_temp(con, tmp_path / 'temp.png', today=today)
+        assert dashboard.plot_avg_temp(con, tmp_path / 'past.png', today=today + dt.timedelta(days=1))
+    assert len(spans) == 1
+    left, right, label = spans[0]
+    assert right - left == dt.timedelta(days=1)
+    assert label == 'Includes forecast hours'
