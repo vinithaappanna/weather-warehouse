@@ -268,19 +268,22 @@ def city_temp_correlation(con, now_utc: dt.datetime | None = None, min_days: int
 
 
 def data_coverage(con, now_utc: dt.datetime | None = None, full_hours: int = 24) -> list[dict]:
-    """Per city over completed days: days observed, days with fewer than
-    full_hours hourly readings, and total missing hours. A pipeline-health
-    view: gaps here would bias every daily statistic above it."""
+    """Count missing whole dates and short stored days separately.
+
+    Whole-date gaps are limited to the span between each city's first and
+    last stored, completed model date. Missing hours count within stored days.
+    """
     from .extremes import day_status
 
     rows = con.execute("SELECT city, day, hours_observed FROM mart_daily_city").fetchall()
-    per: dict[str, list] = {}
+    per: dict[str, dict[dt.date, int]] = {}
     for city, day, hours in rows:
         if day_status(city, day, now_utc) == "complete":
-            per.setdefault(city, []).append(hours or 0)
-    return [{"city": c, "days": len(h), "short_days": sum(x < full_hours for x in h),
-             "missing_hours": sum(max(full_hours - x, 0) for x in h)}
-            for c, h in sorted(per.items())]
+            per.setdefault(city, {})[day] = hours or 0
+    return [{"city": city, "days": len(days), "missing_days": (max(days) - min(days)).days + 1 - len(days),
+             "short_days": sum(h < full_hours for h in days.values()),
+             "missing_hours": sum(max(full_hours - h, 0) for h in days.values())}
+            for city, days in sorted(per.items())]
 
 
 def diurnal_range(con, now_utc: dt.datetime | None = None) -> list[dict]:
@@ -556,10 +559,12 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     cov = data_coverage(con)
     if cov:
         lines += ["", "## Data coverage", "",
-                  "Completed days only. A short day has fewer than 24 hourly readings; any gaps would bias the daily statistics above.", "",
-                  "| City | Days | Short days | Missing hours |", "| --- | ---: | ---: | ---: |"]
+                  "Completed city-local dates only, using model output. Missing dates are gaps between the first and last "
+                  "stored date. Short days have fewer than 24 hourly values. Missing hours are counted only on stored dates.", "",
+                  "| City | Stored dates | Missing whole dates | Short stored days | Missing hours on stored days |",
+                  "| --- | ---: | ---: | ---: | ---: |"]
         for c in cov:
-            lines.append(f"| {c['city']} | {c['days']} | {c['short_days']} | {c['missing_hours']} |")
+            lines.append(f"| {c['city']} | {c['days']} | {c['missing_days']} | {c['short_days']} | {c['missing_hours']} |")
     dr = diurnal_range(con)
     if dr:
         lines += ["", "## Daily temperature range", "",

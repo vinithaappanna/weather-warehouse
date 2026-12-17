@@ -345,7 +345,7 @@ def test_data_coverage_counts_short_days_and_skips_in_progress():
                          "temperature_2m": 1.0, "precipitation": 0.0, "wind_speed_10m": 5.0})
     warehouse.refresh(con, rows)
     now = dt.datetime(2026, 11, 3, 3, tzinfo=dt.timezone.utc)
-    assert dashboard.data_coverage(con, now_utc=now) == [{"city": "A", "days": 2, "short_days": 1, "missing_hours": 4}]
+    assert dashboard.data_coverage(con, now_utc=now) == [{"city": "A", "days": 2, "missing_days": 0, "short_days": 1, "missing_hours": 4}]
     assert dashboard.data_coverage(_empty()) == []
     con.close()
 
@@ -1159,3 +1159,13 @@ def test_average_temperature_forecast_band_has_width_for_one_day(tmp_path, monke
     left, right, label = spans[0]
     assert right - left == dt.timedelta(days=1)
     assert label == 'Includes forecast hours'
+
+
+def test_coverage_counts_missing_calendar_date_separately_from_short_stored_day():
+    from test_warehouse import make_rows
+
+    with warehouse.connect() as con:
+        warehouse.refresh(con, make_rows(day=dt.datetime(2026, 10, 5), hours=24)
+                          + make_rows(day=dt.datetime(2026, 10, 7), hours=20))
+        assert dashboard.data_coverage(con, now_utc=dt.datetime(2026, 10, 9, tzinfo=dt.timezone.utc)) == [
+            {'city': 'Newark', 'days': 2, 'missing_days': 1, 'short_days': 1, 'missing_hours': 4}]
