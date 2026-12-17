@@ -280,7 +280,8 @@ def data_coverage(con, now_utc: dt.datetime | None = None, full_hours: int = 24)
     for city, day, hours in rows:
         if day_status(city, day, now_utc) == "complete":
             per.setdefault(city, {})[day] = hours or 0
-    return [{"city": city, "days": len(days), "missing_days": (max(days) - min(days)).days + 1 - len(days),
+    return [{"city": city, "days": len(days), "first_date": min(days).isoformat(), "last_date": max(days).isoformat(),
+             "missing_days": (max(days) - min(days)).days + 1 - len(days),
              "short_days": sum(h < full_hours for h in days.values()),
              "missing_hours": sum(max(full_hours - h, 0) for h in days.values())}
             for city, days in sorted(per.items())]
@@ -561,10 +562,10 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         lines += ["", "## Data coverage", "",
                   "Completed city-local dates only, using model output. Missing dates are gaps between the first and last "
                   "stored date. Short days have fewer than 24 hourly values. Missing hours are counted only on stored dates.", "",
-                  "| City | Stored dates | Missing whole dates | Short stored days | Missing hours on stored days |",
-                  "| --- | ---: | ---: | ---: | ---: |"]
+                  "| City | First stored date | Last stored date | Stored dates | Missing whole dates | Short stored days | Missing hours on stored days |",
+                  "| --- | --- | --- | ---: | ---: | ---: | ---: |"]
         for c in cov:
-            lines.append(f"| {c['city']} | {c['days']} | {c['missing_days']} | {c['short_days']} | {c['missing_hours']} |")
+            lines.append(f"| {c['city']} | {c['first_date']} | {c['last_date']} | {c['days']} | {c['missing_days']} | {c['short_days']} | {c['missing_hours']} |")
     dr = diurnal_range(con)
     if dr:
         lines += ["", "## Daily temperature range", "",

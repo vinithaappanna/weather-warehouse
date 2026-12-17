@@ -345,7 +345,8 @@ def test_data_coverage_counts_short_days_and_skips_in_progress():
                          "temperature_2m": 1.0, "precipitation": 0.0, "wind_speed_10m": 5.0})
     warehouse.refresh(con, rows)
     now = dt.datetime(2026, 11, 3, 3, tzinfo=dt.timezone.utc)
-    assert dashboard.data_coverage(con, now_utc=now) == [{"city": "A", "days": 2, "missing_days": 0, "short_days": 1, "missing_hours": 4}]
+    assert dashboard.data_coverage(con, now_utc=now) == [{"city": "A", "days": 2, "first_date": "2026-11-01",
+            "last_date": "2026-11-02", "missing_days": 0, "short_days": 1, "missing_hours": 4}]
     assert dashboard.data_coverage(_empty()) == []
     con.close()
 
@@ -1168,4 +1169,9 @@ def test_coverage_counts_missing_calendar_date_separately_from_short_stored_day(
         warehouse.refresh(con, make_rows(day=dt.datetime(2026, 10, 5), hours=24)
                           + make_rows(day=dt.datetime(2026, 10, 7), hours=20))
         assert dashboard.data_coverage(con, now_utc=dt.datetime(2026, 10, 9, tzinfo=dt.timezone.utc)) == [
-            {'city': 'Newark', 'days': 2, 'missing_days': 1, 'short_days': 1, 'missing_hours': 4}]
+            {'city': 'Newark', 'days': 2, 'first_date': '2026-10-05', 'last_date': '2026-10-07',
+             'missing_days': 1, 'short_days': 1, 'missing_hours': 4}]
+        md = dashboard.render_markdown(con)
+        section = md.split("## Data coverage", 1)[1].split("\n## ", 1)[0]
+        assert "First stored date | Last stored date" in section
+        assert "| Newark | 2026-10-05 | 2026-10-07 | 2 | 1 | 1 | 4 |" in section
