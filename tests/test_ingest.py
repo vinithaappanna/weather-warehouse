@@ -119,3 +119,33 @@ def test_fetch_all_keeps_good_cities_and_reports_failures():
     import pytest
     with pytest.raises(KeyError):
         fetch_all(cities, fetch=lambda c: (_ for _ in ()).throw(KeyError("bug")))
+
+
+@pytest.mark.parametrize("payload, message", [
+    ({"hourly": {"time": []}}, "returned no hourly rows"),
+    ([], "response is not an object"),
+    ({"hourly": []}, "hourly data is not an object"),
+    ({"hourly": {"time": "2026-11-14T00:00"}}, "hourly time is not an array"),
+    ({"hourly": {"time": [None]}}, "timestamp is invalid at position 1"),
+    ({"hourly": {"time": [], "temperature_2m": 1}}, "temperature_2m is not an array"),
+])
+def test_malformed_success_payload_is_a_city_fetch_failure(payload, message):
+    from types import SimpleNamespace
+
+    def fetch(city):
+        if city.name == NEWARK.name:
+            return ingest.fetch_city_hourly(city, session=FakeSession(FakeResponse(200, payload)))
+        return [{"city": city.name}]
+
+    rows, failures = ingest.fetch_all([NEWARK, SimpleNamespace(name="Other")], fetch=fetch)
+    assert rows == [{"city": "Other"}]
+    assert len(failures) == 1 and failures[0].startswith("fetch failed for Newark:") and message in failures[0]
+
+
+def test_fetch_rejects_non_json_success_response():
+    class NonJson(FakeResponse):
+        def json(self):
+            raise json.JSONDecodeError("expected JSON", "", 0)
+
+    with pytest.raises(ingest.IngestError, match="invalid JSON"):
+        ingest.fetch_city_hourly(NEWARK, session=FakeSession(NonJson(200, None)))

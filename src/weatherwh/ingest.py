@@ -48,22 +48,44 @@ def fetch_city_hourly(city: City, past_days: int = 7, forecast_days: int = 1,
             f"attempts: {last_exc}") from last_exc
     if resp.status_code != 200:
         raise IngestError(f"Open-Meteo returned {resp.status_code} for {city.name}")
-    return flatten_payload(city, resp.json(), ingested_at=dt.datetime.now(dt.timezone.utc))
+    try:
+        payload = resp.json()
+    except ValueError as exc:
+        raise IngestError("Open-Meteo returned invalid JSON") from exc
+    rows = flatten_payload(city, payload, ingested_at=dt.datetime.now(dt.timezone.utc))
+    if not rows:
+        raise IngestError("Open-Meteo returned no hourly rows")
+    return rows
 
 
 def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list[dict]:
     """Turn the Open-Meteo hourly block into typed row dicts. Pure and testable."""
-    hourly = payload.get("hourly") or {}
-    times = hourly.get("time") or []
+    if not isinstance(payload, dict):
+        raise IngestError("Open-Meteo response is not an object")
+    hourly = payload.get("hourly", {})
+    if not isinstance(hourly, dict):
+        raise IngestError("Open-Meteo hourly data is not an object")
+    times = hourly.get("time", [])
+    if not isinstance(times, list):
+        raise IngestError("Open-Meteo hourly time is not an array")
+    series = {}
+    for var in HOURLY_VARIABLES:
+        values = hourly.get(var)
+        if values is not None and not isinstance(values, list):
+            raise IngestError(f"Open-Meteo hourly {var} is not an array")
+        series[var] = values or []
     rows: list[dict] = []
     for i, raw_time in enumerate(times):
+        try:
+            hour = dt.datetime.strptime(raw_time, "%Y-%m-%dT%H:%M")
+        except (TypeError, ValueError) as exc:
+            raise IngestError(f"Open-Meteo hourly timestamp is invalid at position {i + 1}") from exc
         row = {
             "city": city.name,
-            "hour": dt.datetime.strptime(raw_time, "%Y-%m-%dT%H:%M"),
+            "hour": hour,
             "ingested_at": ingested_at,
         }
-        for var in HOURLY_VARIABLES:
-            values = hourly.get(var) or []
+        for var, values in series.items():
             row[var] = values[i] if i < len(values) else None
         rows.append(row)
     return rows
