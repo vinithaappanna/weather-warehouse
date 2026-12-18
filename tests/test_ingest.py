@@ -164,3 +164,11 @@ def test_flatten_payload_rejects_non_hourly_timestamp_but_allows_null_reading():
         ingest.flatten_payload(NEWARK, payload, INGESTED)
     payload["hourly"]["time"] = ["2026-11-14T00:00"]
     assert ingest.flatten_payload(NEWARK, payload, INGESTED)[0]["temperature_2m"] is None
+
+
+def test_city_fetch_refuses_duplicate_local_storage_keys():
+    payload = {"hourly": {"time": ["2026-11-01T01:00", "2026-11-01T01:00"],
+                          "temperature_2m": [5.0, 6.0]}}
+    session = FakeSession(FakeResponse(200, payload))
+    with pytest.raises(ingest.IngestError, match="repeated a city-local hour at position 2"):
+        ingest.fetch_city_hourly(NEWARK, session=session)

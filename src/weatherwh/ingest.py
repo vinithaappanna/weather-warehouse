@@ -60,7 +60,7 @@ def fetch_city_hourly(city: City, past_days: int = 7, forecast_days: int = 1,
 
 
 def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list[dict]:
-    """Turn the Open-Meteo hourly block into typed row dicts. Pure and testable."""
+    """Flatten hourly rows without accepting duplicate city-local storage keys."""
     if not isinstance(payload, dict):
         raise IngestError("Open-Meteo response is not an object")
     hourly = payload.get("hourly", {})
@@ -76,6 +76,7 @@ def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list
             raise IngestError(f"Open-Meteo hourly {var} is not an array")
         series[var] = values or []
     rows: list[dict] = []
+    seen: set[dt.datetime] = set()
     for i, raw_time in enumerate(times):
         try:
             hour = dt.datetime.strptime(raw_time, "%Y-%m-%dT%H:%M")
@@ -83,6 +84,9 @@ def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list
             raise IngestError(f"Open-Meteo hourly timestamp is invalid at position {i + 1}") from exc
         if hour.minute or hour.isoformat(timespec="minutes") != raw_time:
             raise IngestError(f"Open-Meteo hourly timestamp is not a whole hour at position {i + 1}")
+        if hour in seen:
+            raise IngestError(f"Open-Meteo repeated a city-local hour at position {i + 1}")
+        seen.add(hour)
         row = {
             "city": city.name,
             "hour": hour,
