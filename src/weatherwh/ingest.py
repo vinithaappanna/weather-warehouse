@@ -60,7 +60,7 @@ def fetch_city_hourly(city: City, past_days: int = 7, forecast_days: int = 1,
 
 
 def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list[dict]:
-    """Flatten hourly rows without accepting duplicate city-local storage keys."""
+    """Flatten hourly rows only when timestamps and supplied arrays align."""
     if not isinstance(payload, dict):
         raise IngestError("Open-Meteo response is not an object")
     hourly = payload.get("hourly", {})
@@ -74,7 +74,9 @@ def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list
         values = hourly.get(var)
         if values is not None and not isinstance(values, list):
             raise IngestError(f"Open-Meteo hourly {var} is not an array")
-        series[var] = values or []
+        if values is not None and len(values) != len(times):
+            raise IngestError(f"Open-Meteo hourly {var} array length {len(values)} does not match time array length {len(times)}")
+        series[var] = values
     rows: list[dict] = []
     seen: set[dt.datetime] = set()
     for i, raw_time in enumerate(times):
@@ -93,7 +95,7 @@ def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list
             "ingested_at": ingested_at,
         }
         for var, values in series.items():
-            value = values[i] if i < len(values) else None
+            value = values[i] if values is not None else None
             if value is not None and (type(value) not in (float, int) or (type(value) is float and not math.isfinite(value))):
                 raise IngestError(f"Open-Meteo hourly {var} is not a finite number at position {i + 1}")
             row[var] = value

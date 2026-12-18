@@ -124,6 +124,12 @@ def test_fetch_all_keeps_good_cities_and_reports_failures():
 @pytest.mark.parametrize("payload, message", [
     ({"hourly": {"time": []}}, "returned no hourly rows"),
     ([], "response is not an object"),
+    ({"hourly": {"time": ["2026-11-14T00:00", "2026-11-14T01:00"], "temperature_2m": [4.0]}},
+     "temperature_2m array length 1 does not match time array length 2"),
+    ({"hourly": {"time": ["2026-11-14T00:00"], "temperature_2m": [4.0, 5.0]}},
+     "temperature_2m array length 2 does not match time array length 1"),
+    ({"hourly": {"time": ["2026-11-14T00:00"], "temperature_2m": []}},
+     "temperature_2m array length 0 does not match time array length 1"),
     ({"hourly": []}, "hourly data is not an object"),
     ({"hourly": {"time": "2026-11-14T00:00"}}, "hourly time is not an array"),
     ({"hourly": {"time": [None]}}, "timestamp is invalid at position 1"),
