@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import math
 import time
 
 import requests
@@ -80,13 +81,18 @@ def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list
             hour = dt.datetime.strptime(raw_time, "%Y-%m-%dT%H:%M")
         except (TypeError, ValueError) as exc:
             raise IngestError(f"Open-Meteo hourly timestamp is invalid at position {i + 1}") from exc
+        if hour.minute or hour.isoformat(timespec="minutes") != raw_time:
+            raise IngestError(f"Open-Meteo hourly timestamp is not a whole hour at position {i + 1}")
         row = {
             "city": city.name,
             "hour": hour,
             "ingested_at": ingested_at,
         }
         for var, values in series.items():
-            row[var] = values[i] if i < len(values) else None
+            value = values[i] if i < len(values) else None
+            if value is not None and (type(value) not in (float, int) or (type(value) is float and not math.isfinite(value))):
+                raise IngestError(f"Open-Meteo hourly {var} is not a finite number at position {i + 1}")
+            row[var] = value
         rows.append(row)
     return rows
 

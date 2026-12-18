@@ -149,3 +149,18 @@ def test_fetch_rejects_non_json_success_response():
 
     with pytest.raises(ingest.IngestError, match="invalid JSON"):
         ingest.fetch_city_hourly(NEWARK, session=FakeSession(NonJson(200, None)))
+
+
+@pytest.mark.parametrize("value", [True, "8.0", float("inf"), float("nan"), {}])
+def test_flatten_payload_rejects_non_numeric_or_nonfinite_values(value):
+    payload = {"hourly": {"time": ["2026-11-14T00:00"], "temperature_2m": [value]}}
+    with pytest.raises(ingest.IngestError, match="temperature_2m is not a finite number at position 1"):
+        ingest.flatten_payload(NEWARK, payload, INGESTED)
+
+
+def test_flatten_payload_rejects_non_hourly_timestamp_but_allows_null_reading():
+    payload = {"hourly": {"time": ["2026-11-14T00:30"], "temperature_2m": [None]}}
+    with pytest.raises(ingest.IngestError, match="not a whole hour at position 1"):
+        ingest.flatten_payload(NEWARK, payload, INGESTED)
+    payload["hourly"]["time"] = ["2026-11-14T00:00"]
+    assert ingest.flatten_payload(NEWARK, payload, INGESTED)[0]["temperature_2m"] is None
