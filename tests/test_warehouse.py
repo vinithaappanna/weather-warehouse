@@ -375,3 +375,13 @@ def test_merge_snapshot_rejects_invalid_keys_before_restoring_rows(tmp_path, mal
         with pytest.raises(ValueError, match='missing or duplicate city-day'):
             warehouse.merge_mart_csv(con, snap)
         assert con.execute('SELECT * FROM mart_daily_city').fetchall() == before
+
+
+def test_daily_mart_rejects_nonfinite_values_negative_wind_and_missing_hour_count(con):
+    warehouse.refresh(con, make_rows(hours=24))
+    con.execute("UPDATE mart_daily_city SET avg_temp_c = 'NaN'::DOUBLE, total_precip_mm = 'Infinity'::DOUBLE, "
+                "max_wind_kmh = -1, hours_observed = NULL")
+    issues = quality.check_mart_consistency(con)
+    assert len(issues) == 4
+    for message in ('avg temp is non-finite', 'rain total is non-finite', 'negative peak wind', 'hours_observed None'):
+        assert any(message in issue for issue in issues)
