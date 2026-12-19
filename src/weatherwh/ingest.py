@@ -10,6 +10,7 @@ import requests
 from .config import HOURLY_VARIABLES, City
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+EXPECTED_UNITS = {"time": "iso8601", "temperature_2m": "°C", "precipitation": "mm", "wind_speed_10m": "km/h"}
 
 
 class IngestError(RuntimeError):
@@ -33,6 +34,10 @@ def fetch_city_hourly(city: City, past_days: int = 7, forecast_days: int = 1,
         "past_days": past_days,
         "forecast_days": forecast_days,
         "timezone": city.timezone,
+        "timeformat": "iso8601",
+        "temperature_unit": "celsius",
+        "precipitation_unit": "mm",
+        "wind_speed_unit": "kmh",
     }
     last_exc: Exception | None = None
     for attempt in range(1, max_attempts + 1):
@@ -63,6 +68,15 @@ def flatten_payload(city: City, payload: dict, ingested_at: dt.datetime) -> list
     """Flatten hourly rows only when timestamps and supplied arrays align."""
     if not isinstance(payload, dict):
         raise IngestError("Open-Meteo response is not an object")
+    if "timezone" in payload and payload["timezone"] != city.timezone:
+        raise IngestError("Open-Meteo response timezone differs from the requested city timezone")
+    if "hourly_units" in payload:
+        units = payload["hourly_units"]
+        if not isinstance(units, dict):
+            raise IngestError("Open-Meteo hourly units metadata is not an object")
+        for var, expected in EXPECTED_UNITS.items():
+            if var in units and units[var] != expected:
+                raise IngestError(f"Open-Meteo hourly {var} unit differs from expected {expected}")
     hourly = payload.get("hourly", {})
     if not isinstance(hourly, dict):
         raise IngestError("Open-Meteo hourly data is not an object")

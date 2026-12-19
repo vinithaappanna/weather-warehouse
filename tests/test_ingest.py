@@ -67,6 +67,8 @@ def test_fetch_city_hourly_sends_expected_params():
     assert params["latitude"] == NEWARK.latitude
     assert "temperature_2m" in params["hourly"]
     assert params["timezone"] == "America/New_York"
+    assert (params["temperature_unit"], params["precipitation_unit"], params["wind_speed_unit"],
+            params["timeformat"]) == ("celsius", "mm", "kmh", "iso8601")
     assert len(rows) == 3
 
 
@@ -177,4 +179,16 @@ def test_city_fetch_refuses_duplicate_local_storage_keys():
                           "temperature_2m": [5.0, 6.0]}}
     session = FakeSession(FakeResponse(200, payload))
     with pytest.raises(ingest.IngestError, match="repeated a city-local hour at position 2"):
+        ingest.fetch_city_hourly(NEWARK, session=session)
+
+
+@pytest.mark.parametrize('meta, message', [
+    ({'timezone': 'UTC'}, 'timezone differs'),
+    ({'hourly_units': None}, 'units metadata is not an object'),
+    ({'hourly_units': {'wind_speed_10m': 'mp/h'}}, 'wind_speed_10m unit differs from expected km/h'),
+    ({'hourly_units': {'temperature_2m': '°F'}}, 'temperature_2m unit differs from expected °C'),
+])
+def test_fetch_rejects_mismatched_timestamp_or_measurement_metadata(meta, message):
+    session = FakeSession(FakeResponse(200, {**PAYLOAD, **meta}))
+    with pytest.raises(ingest.IngestError, match=message):
         ingest.fetch_city_hourly(NEWARK, session=session)
