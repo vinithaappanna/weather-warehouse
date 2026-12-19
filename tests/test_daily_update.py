@@ -49,3 +49,6 @@ def test_restored_rows_must_pass_mart_checks_before_publication(tmp_path, monkey
     assert update.main() == 1
     assert 'restored mart: Newark 2026-11-01: negative rain total' in capsys.readouterr().out
     assert snapshot.read_bytes() == prior and report.read_text() == 'last known report'
+    with update.warehouse.connect(str(update.DB_PATH)) as con:
+        names = {row[0] for row in con.execute('SHOW TABLES').fetchall()}
+    assert update.warehouse.RAW_TABLE not in names and update.warehouse.FETCH_LOG not in names
