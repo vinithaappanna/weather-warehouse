@@ -1175,3 +1175,12 @@ def test_coverage_counts_missing_calendar_date_separately_from_short_stored_day(
         section = md.split("## Data coverage", 1)[1].split("\n## ", 1)[0]
         assert "First stored date | Last stored date" in section
         assert "| Newark | 2026-10-05 | 2026-10-07 | 2 | 1 | 1 | 4 |" in section
+
+
+def test_future_fetch_timestamp_is_not_fresh():
+    from weatherwh import quality
+    with warehouse.connect() as con:
+        now = dt.datetime(2026, 12, 20, 12, 0)
+        warehouse.record_fetch(con, [_row('A', T0)], ['A'], now=now - dt.timedelta(hours=1))
+        warehouse.record_fetch(con, [_row('A', T0)], ['A'], now=now + dt.timedelta(hours=1))
+        assert quality.check_fresh_fetch(con, now=now, expected=['A']) == ['last successful fetch for A is dated in the future']

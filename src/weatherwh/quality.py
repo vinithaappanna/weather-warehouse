@@ -122,7 +122,8 @@ def check_fresh_fetch(con, now: dt.datetime | None = None, max_age_hours: int = 
                       expected: list[str] | None = None) -> list[str]:
     """Source-fetch freshness: every city needs a recent fetch that returned
     rows. Uses fetch_log, not raw ingested_at, so an empty or failed fetch
-    is detected even though cached rows still sit in the warehouse."""
+    is detected even though cached rows still sit in the warehouse. Future
+    fetch timestamps are invalid and do not prove freshness."""
     if expected is None:
         from .config import CITIES
         expected = [c.name for c in CITIES]
@@ -140,7 +141,9 @@ def check_fresh_fetch(con, now: dt.datetime | None = None, max_age_hours: int = 
             issues.append(f"no successful fetch recorded for {city}")
         else:
             age = (now - last[city]).total_seconds() / 3600
-            if age > max_age_hours:
+            if age < 0:
+                issues.append(f"last successful fetch for {city} is dated in the future")
+            elif age > max_age_hours:
                 issues.append(f"last successful fetch for {city} is {age:.1f}h old (limit {max_age_hours}h)")
     return issues
 
