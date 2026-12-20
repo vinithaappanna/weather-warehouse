@@ -385,3 +385,15 @@ def test_daily_mart_rejects_nonfinite_values_negative_wind_and_missing_hour_coun
     assert len(issues) == 4
     for message in ('avg temp is non-finite', 'rain total is non-finite', 'negative peak wind', 'hours_observed None'):
         assert any(message in issue for issue in issues)
+
+
+@pytest.mark.parametrize('hours', ['12.6', '', '25', '0'])
+def test_historical_snapshot_rejects_invalid_hour_counts_before_casting(tmp_path, con, hours):
+    warehouse.refresh(con, make_rows(hours=24))
+    path = tmp_path / 'mart.csv'
+    warehouse.export_mart_csv(con, path)
+    header, row = path.read_text().splitlines()
+    path.write_text(f"{header}\n{row.rsplit(',', 1)[0]},{hours}\n")
+    with pytest.raises(ValueError, match='invalid hourly count'):
+        warehouse.merge_mart_csv(con, path)
+    assert con.execute('SELECT hours_observed FROM mart_daily_city').fetchall() == [(24,)]

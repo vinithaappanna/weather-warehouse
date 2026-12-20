@@ -189,7 +189,7 @@ def merge_mart_csv(con, path) -> int:
     mart_daily_city. Freshly rebuilt rows win on overlap; rows older than the
     ingest window are restored, so the committed snapshot grows monotonically
     instead of shrinking to the API window after a fresh checkout.
-    Rejects missing or duplicate city-day keys before inserting any rows.
+    Rejects invalid hourly counts and missing or duplicate city-day keys before inserting rows.
     Returns rows merged."""
     import os
 
@@ -198,6 +198,16 @@ def merge_mart_csv(con, path) -> int:
         return 0
     safe = path.replace("'", "''")
     before = _scalar(con, "SELECT count(*) FROM mart_daily_city")
+    _run(con, f"CREATE OR REPLACE TEMP VIEW _mart_hist_raw AS "
+              f"SELECT * FROM read_csv_auto('{safe}', header=true, all_varchar=true)")
+    bad_counts = _scalar(con, """
+        SELECT count(*) FROM _mart_hist_raw
+        WHERE hours_observed IS NULL OR NOT regexp_full_match(hours_observed, '[0-9]+')
+           OR try_cast(hours_observed AS BIGINT) IS NULL
+           OR try_cast(hours_observed AS BIGINT) NOT BETWEEN 1 AND 24
+    """)
+    if bad_counts:
+        raise ValueError(f"historical snapshot has {bad_counts} invalid hourly count(s); expected integers in 1..24")
     _run(con,
         f"""
         CREATE OR REPLACE TEMP VIEW _mart_hist AS
@@ -210,7 +220,7 @@ def merge_mart_csv(con, path) -> int:
             total_precip_mm::DOUBLE AS total_precip_mm,
             max_wind_kmh::DOUBLE AS max_wind_kmh,
             hours_observed::BIGINT AS hours_observed
-        FROM read_csv_auto('{safe}', header=true)
+        FROM _mart_hist_raw
         """
     )
     invalid_keys = _scalar(con, """
