@@ -397,3 +397,17 @@ def test_historical_snapshot_rejects_invalid_hour_counts_before_casting(tmp_path
     with pytest.raises(ValueError, match='invalid hourly count'):
         warehouse.merge_mart_csv(con, path)
     assert con.execute('SELECT hours_observed FROM mart_daily_city').fetchall() == [(24,)]
+
+
+@pytest.mark.parametrize('city, day', [('Newark', '2026-11-1'), ('Newark', '2026-11-31'), (' Newark', '2026-11-01')])
+def test_restore_rejects_noncanonical_city_day_keys(tmp_path, con, city, day):
+    warehouse.refresh(con, make_rows(hours=24))
+    snap = tmp_path / 'mart.csv'
+    warehouse.export_mart_csv(con, snap)
+    header, row = snap.read_text().splitlines()
+    fields = row.split(',')
+    fields[:2] = [city, day]
+    snap.write_text(header + '\n' + ','.join(fields) + '\n')
+    with pytest.raises(ValueError, match='noncanonical city-day'):
+        warehouse.merge_mart_csv(con, snap)
+    assert con.execute('SELECT city, day FROM mart_daily_city').fetchall() == [('Newark', dt.date(2026, 11, 14))]

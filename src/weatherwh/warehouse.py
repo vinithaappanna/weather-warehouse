@@ -200,6 +200,14 @@ def merge_mart_csv(con, path) -> int:
     before = _scalar(con, "SELECT count(*) FROM mart_daily_city")
     _run(con, f"CREATE OR REPLACE TEMP VIEW _mart_hist_raw AS "
               f"SELECT * FROM read_csv_auto('{safe}', header=true, all_varchar=true)")
+    malformed_keys = _scalar(con, """
+        SELECT count(*) FROM _mart_hist_raw
+        WHERE (city IS NOT NULL AND city <> trim(city))
+           OR (day IS NOT NULL AND (
+              try_cast(day AS DATE) IS NULL OR strftime(try_cast(day AS DATE), '%Y-%m-%d') <> day))
+    """)
+    if malformed_keys:
+        raise ValueError(f"historical snapshot has {malformed_keys} noncanonical city-day key(s)")
     bad_counts = _scalar(con, """
         SELECT count(*) FROM _mart_hist_raw
         WHERE hours_observed IS NULL OR NOT regexp_full_match(hours_observed, '[0-9]+')
