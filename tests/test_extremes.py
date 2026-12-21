@@ -1206,3 +1206,10 @@ def test_missing_rain_total_is_not_a_dry_day():
         {'city': 'A', 'current_dry_days': 1, 'longest_dry_days': 1}]
     con.execute("UPDATE mart_daily_city SET total_precip_mm = NULL WHERE day = '2026-11-03'")
     assert dashboard.dry_streaks(con, now)[0]['current_dry_days'] == 0
+
+
+def test_week_over_week_omits_calendar_gap_even_with_enough_rows():
+    con = warehouse.connect(':memory:')
+    load(con, [('A', d, 0.0, 5.0) for d in (0, 1, 3, 4)])
+    now = dt.datetime(2026, 11, 6, 12, tzinfo=dt.timezone.utc)
+    assert dashboard.week_over_week_temp(con, now_utc=now, days=2) == []

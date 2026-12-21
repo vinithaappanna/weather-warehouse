@@ -121,24 +121,29 @@ def temperature_records(con, now_utc: dt.datetime | None = None) -> list[dict]:
 
 def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) -> list[dict]:
     """Per city: mean of daily average temperature over the latest `days`
-    completed days vs the `days` before them, and the change. Cities without
-    2*days completed days are omitted. Model output; compares two short
+    consecutive ended local dates vs the preceding `days`, and the change.
+    Gaps in the latest two windows cause omission. Model output; compares two short
     windows, not a climate trend."""
     from .extremes import day_status
 
+    if days < 1:
+        raise ValueError("days must be positive")
     rows = con.execute(
         "SELECT city, day, avg_temp_c FROM mart_daily_city "
         "WHERE avg_temp_c IS NOT NULL ORDER BY city, day").fetchall()
     per: dict[str, list] = {}
     for city, day, avg in rows:
         if day_status(city, day, now_utc) == "complete":
-            per.setdefault(city, []).append(avg)
+            per.setdefault(city, []).append((day, avg))
     out = []
     for city, vals in sorted(per.items()):
         if len(vals) < 2 * days:
             continue
-        cur = sum(vals[-days:]) / days
-        prev = sum(vals[-2 * days:-days]) / days
+        window = vals[-2 * days:]
+        if any((right[0] - left[0]).days != 1 for left, right in zip(window, window[1:])):
+            continue
+        cur = sum(v for _, v in window[-days:]) / days
+        prev = sum(v for _, v in window[:days]) / days
         out.append({"city": city, "current_c": round(cur, 2), "previous_c": round(prev, 2),
                     "change_c": round(cur - prev, 2)})
     return out
@@ -515,7 +520,9 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     wow = week_over_week_temp(con)
     if wow:
         lines += ["", "## Week over week temperature", "",
-                  "Mean daily average temperature, latest 7 completed days vs the 7 before. Two short windows, model output.", "",
+                  "Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. "
+                  "Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. "
+                  "Two short windows of model output, not a climate trend.", "",
                   "| City | Latest 7 days (C) | Previous 7 days (C) | Change (C) |", "| --- | ---: | ---: | ---: |"]
         for w in wow:
             lines.append(f"| {w['city']} | {w['current_c']} | {w['previous_c']} | {w['change_c']:+.2f} |")
