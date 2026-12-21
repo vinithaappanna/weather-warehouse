@@ -53,8 +53,9 @@ def source_freshness(con, now: dt.datetime | None = None) -> list[dict]:
         good = [r for r in mine if r[2] and r[2] > 0]
         last = good[-1][1] if good else None
         failed_since = sum(1 for r in mine if (last is None or r[1] > last) and not (r[2] and r[2] > 0))
-        out.append({"city": city, "last_success": last,
-                    "age_hours": round((now - last).total_seconds() / 3600, 1) if last else None,
+        future = last is not None and last > now
+        out.append({"city": city, "last_success": last, "future_success_timestamp": future,
+                    "age_hours": round((now - last).total_seconds() / 3600, 1) if last and not future else None,
                     "failed_since": failed_since, "latest_hour": latest_hour.get(city)})
     return out
 
@@ -490,8 +491,10 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |",
                   "| --- | --- | ---: | ---: | --- |"]
         for f in fresh:
+            age = "Invalid: future fetch timestamp" if f["future_success_timestamp"] else f["age_hours"]
+            failures = "-" if f["future_success_timestamp"] else f["failed_since"]
             lines.append(f"| {f['city']} | {f['last_success'] or 'never'} | "
-                         f"{f['age_hours'] if f['age_hours'] is not None else '-'} | {f['failed_since']} | "
+                         f"{age if age is not None else '-'} | {failures} | "
                          f"{f['latest_hour'] or '-'} |")
     streaks = dry_streaks(con)
     if streaks:

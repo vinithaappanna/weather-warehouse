@@ -1184,3 +1184,14 @@ def test_future_fetch_timestamp_is_not_fresh():
         warehouse.record_fetch(con, [_row('A', T0)], ['A'], now=now - dt.timedelta(hours=1))
         warehouse.record_fetch(con, [_row('A', T0)], ['A'], now=now + dt.timedelta(hours=1))
         assert quality.check_fresh_fetch(con, now=now, expected=['A']) == ['last successful fetch for A is dated in the future']
+
+
+def test_dashboard_flags_future_fetch_time_without_reporting_an_age():
+    con = warehouse.connect(':memory:')
+    load(con, [('A', 0, 0.0, 5.0)])
+    now = dt.datetime.now()
+    future = now + dt.timedelta(hours=1)
+    warehouse.record_fetch(con, [{'city': 'A', 'hour': now}], ['A'], now=future)
+    row, = dashboard.source_freshness(con, now=now)
+    assert row['future_success_timestamp'] is True and row['age_hours'] is None
+    assert 'Invalid: future fetch timestamp | - |' in dashboard.render_markdown(con)
