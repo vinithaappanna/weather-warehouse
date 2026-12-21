@@ -64,7 +64,7 @@ def dry_streaks(con, now_utc: dt.datetime | None = None, wet_mm: float = 1.0) ->
     """Per city: current run of consecutive completed days with total rain
     below wet_mm (a "dry" day), and the longest such run in the data.
     In-progress days are skipped (they include forecast hours). A missing
-    (unobserved) day ends a run, so a streak never spans a gap. Model output;
+    (unobserved) day or missing precipitation ends a run. Model output;
     wet_mm is illustrative, not a drought measure."""
     from .extremes import day_status
 
@@ -73,21 +73,21 @@ def dry_streaks(con, now_utc: dt.datetime | None = None, wet_mm: float = 1.0) ->
     per: dict[str, list] = {}
     for city, day, mm in rows:
         if day_status(city, day, now_utc) == "complete":
-            per.setdefault(city, []).append((day, mm or 0.0))
+            per.setdefault(city, []).append((day, mm))
     out = []
     for city, days in sorted(per.items()):
         one = dt.timedelta(days=1)
         current = 0
         prev = None
         for day, mm in reversed(days):
-            if mm >= wet_mm or (prev is not None and prev - day != one):
+            if mm is None or mm >= wet_mm or (prev is not None and prev - day != one):
                 break  # wet day, or an unobserved day ends the run
             current += 1
             prev = day
         longest = run = 0
         prev = None
         for day, mm in days:
-            if mm < wet_mm:
+            if mm is not None and mm < wet_mm:
                 run = run + 1 if (run and prev is not None and day - prev == one) else 1
             else:
                 run = 0
@@ -500,7 +500,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     if streaks:
         lines += ["", "## Dry-day streaks (rain under 1 mm)", "",
                   "Consecutive completed days below 1 mm of rain. Model output; illustrative, not a drought measure.", "",
-                  "| City | Current streak (days) | Longest streak (days) |", "| --- | ---: | ---: |"]
+                  "| City | Streak at latest stored ended date (days) | Longest streak (days) |", "| --- | ---: | ---: |"]
         for d in streaks:
             lines.append(f"| {d['city']} | {d['current_dry_days']} | {d['longest_dry_days']} |")
     temps = temperature_records(con)

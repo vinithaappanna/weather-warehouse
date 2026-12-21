@@ -1195,3 +1195,14 @@ def test_dashboard_flags_future_fetch_time_without_reporting_an_age():
     row, = dashboard.source_freshness(con, now=now)
     assert row['future_success_timestamp'] is True and row['age_hours'] is None
     assert 'Invalid: future fetch timestamp | - |' in dashboard.render_markdown(con)
+
+
+def test_missing_rain_total_is_not_a_dry_day():
+    con = warehouse.connect(':memory:')
+    load(con, [('A', 0, 0.0, 5.0), ('A', 1, 0.0, 5.0), ('A', 2, 0.0, 5.0)])
+    con.execute("UPDATE mart_daily_city SET total_precip_mm = NULL WHERE day = '2026-11-02'")
+    now = dt.datetime(2026, 11, 4, 12, tzinfo=dt.timezone.utc)
+    assert dashboard.dry_streaks(con, now) == [
+        {'city': 'A', 'current_dry_days': 1, 'longest_dry_days': 1}]
+    con.execute("UPDATE mart_daily_city SET total_precip_mm = NULL WHERE day = '2026-11-03'")
+    assert dashboard.dry_streaks(con, now)[0]['current_dry_days'] == 0
