@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-22 15:06 UTC.
+Generated 2026-12-22 20:06 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-22 | 10.47 | 4.3 | 13.0 | 0.7 | 24.1 | 24 |
-| New York | 2026-12-22 | 3.52 | 0.4 | 7.9 | 0.0 | 10.5 | 24 |
-| Newark | 2026-12-22 | 3.85 | 0.6 | 8.7 | 0.0 | 11.5 | 24 |
-| San Francisco | 2026-12-22 | 7.8 | 5.5 | 11.1 | 0.0 | 13.7 | 24 |
+| Chicago | 2026-12-22 | 10.31 | 4.3 | 12.9 | 0.8 | 23.8 | 24 |
+| New York | 2026-12-22 | 3.64 | 0.4 | 8.0 | 0.0 | 10.5 | 24 |
+| Newark | 2026-12-22 | 3.96 | 0.6 | 8.9 | 0.0 | 11.5 | 24 |
+| San Francisco | 2026-12-22 | 7.72 | 5.2 | 11.1 | 0.0 | 12.7 | 24 |
 | Chicago | 2026-12-21 | 2.71 | -1.0 | 6.4 | 0.0 | 21.7 | 24 |
 | New York | 2026-12-21 | 7.58 | 4.6 | 12.3 | 0.0 | 29.9 | 24 |
 | Newark | 2026-12-21 | 8.02 | 5.0 | 12.5 | 0.0 | 27.8 | 24 |
@@ -71,7 +71,7 @@ Model output in mm over the window; the current day includes forecast hours.
 | San Francisco | 165.1 | 16 |
 | Newark | 146.5 | 10 |
 | New York | 136.6 | 9 |
-| Chicago | 71.9 | 11 |
+| Chicago | 72.0 | 11 |
 
 ## City leaders, 2026-12-21 (latest day complete in every city)
 
@@ -88,10 +88,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | --- |
-| Chicago | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
-| New York | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
-| Newark | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
-| San Francisco | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| Chicago | 2026-12-22 15:05:37.495762 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| New York | 2026-12-22 15:05:37.495762 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| Newark | 2026-12-22 15:05:37.495762 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| San Francisco | 2026-12-22 15:05:37.495762 | 0.0 | 0 | 2026-12-22 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -117,7 +117,7 @@ By daily average temperature, within the current data window only. Model output,
 
 ## Week over week temperature
 
-Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. The minimum is the fewest stored hourly rows on any one date in either window. Two short windows of model output, not a climate trend.
+Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. Cities with a missing date or temperature in those windows are omitted. Ended dates do not guarantee full hourly coverage. The minimum is the fewest stored hourly rows on any one date in either window. Two short windows of model output, not a climate trend.
 
 | City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) | Min. hours on any date |
 | --- | --- | ---: | --- | ---: | ---: | ---: |

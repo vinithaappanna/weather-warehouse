@@ -1215,3 +1215,11 @@ def test_week_over_week_omits_calendar_gap_even_with_enough_rows():
     load(con, [('A', d, 0.0, 5.0) for d in (0, 1, 3, 4)])
     now = dt.datetime(2026, 11, 6, 12, tzinfo=dt.timezone.utc)
     assert dashboard.week_over_week_temp(con, now_utc=now, days=2) == []
+
+
+def test_week_over_week_does_not_fall_back_to_stale_dates_when_latest_temperature_missing():
+    con = warehouse.connect(':memory:')
+    load(con, [('A', d, 0.0, 5.0) for d in range(5)])
+    con.execute("UPDATE mart_daily_city SET avg_temp_c = NULL WHERE day = '2026-11-05'")
+    now = dt.datetime(2026, 11, 6, 12, tzinfo=dt.timezone.utc)
+    assert dashboard.week_over_week_temp(con, now_utc=now, days=2) == []

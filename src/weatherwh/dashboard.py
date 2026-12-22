@@ -122,7 +122,7 @@ def temperature_records(con, now_utc: dt.datetime | None = None) -> list[dict]:
 def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) -> list[dict]:
     """Per city: mean of daily average temperature over the latest `days`
     consecutive ended local dates vs the preceding `days`, and the change.
-    Gaps in the latest two windows cause omission. Model output; compares two short
+    Gaps or missing temperatures in the latest two windows cause omission. Model output; compares two short
     windows, not a climate trend."""
     from .extremes import day_status
 
@@ -130,7 +130,7 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
         raise ValueError("days must be positive")
     rows = con.execute(
         "SELECT city, day, avg_temp_c, hours_observed FROM mart_daily_city "
-        "WHERE avg_temp_c IS NOT NULL ORDER BY city, day").fetchall()
+        "ORDER BY city, day").fetchall()
     per: dict[str, list] = {}
     for city, day, avg, hours in rows:
         if day_status(city, day, now_utc) == "complete":
@@ -140,6 +140,8 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
         if len(vals) < 2 * days:
             continue
         window = vals[-2 * days:]
+        if any(avg is None for _, avg, _ in window):
+            continue
         if any((right[0] - left[0]).days != 1 for left, right in zip(window, window[1:])):
             continue
         cur = sum(v for _, v, _ in window[-days:]) / days
@@ -524,7 +526,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     if wow:
         lines += ["", "## Week over week temperature", "",
                   "Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. "
-                  "Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. "
+                  "Cities with a missing date or temperature in those windows are omitted. Ended dates do not guarantee full hourly coverage. "
                   "The minimum is the fewest stored hourly rows on any one date in either window. "
                   "Two short windows of model output, not a climate trend.", "",
                   "| City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) | Min. hours on any date |", "| --- | --- | ---: | --- | ---: | ---: | ---: |"]
