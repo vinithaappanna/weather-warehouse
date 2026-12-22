@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-22 12:05 UTC.
+Generated 2026-12-22 15:06 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-22 | 10.23 | 4.3 | 12.7 | 1.9 | 25.9 | 24 |
-| New York | 2026-12-22 | 3.27 | 0.0 | 7.8 | 0.0 | 11.4 | 24 |
-| Newark | 2026-12-22 | 3.62 | 0.1 | 8.5 | 0.0 | 11.5 | 24 |
-| San Francisco | 2026-12-22 | 7.93 | 5.5 | 11.4 | 0.0 | 14.5 | 24 |
+| Chicago | 2026-12-22 | 10.47 | 4.3 | 13.0 | 0.7 | 24.1 | 24 |
+| New York | 2026-12-22 | 3.52 | 0.4 | 7.9 | 0.0 | 10.5 | 24 |
+| Newark | 2026-12-22 | 3.85 | 0.6 | 8.7 | 0.0 | 11.5 | 24 |
+| San Francisco | 2026-12-22 | 7.8 | 5.5 | 11.1 | 0.0 | 13.7 | 24 |
 | Chicago | 2026-12-21 | 2.71 | -1.0 | 6.4 | 0.0 | 21.7 | 24 |
 | New York | 2026-12-21 | 7.58 | 4.6 | 12.3 | 0.0 | 29.9 | 24 |
 | Newark | 2026-12-21 | 8.02 | 5.0 | 12.5 | 0.0 | 27.8 | 24 |
@@ -42,7 +42,7 @@ Hours at or above 30C / at or below 0C and degree-hours beyond each threshold. I
 | city | heat hours | cold hours | heat degree-hours | cold degree-hours |
 | --- | ---: | ---: | ---: | ---: |
 | Chicago | 0 | 151 | 0.0 | 261.0 |
-| New York | 0 | 18 | 0.0 | 12.7 |
+| New York | 0 | 17 | 0.0 | 12.7 |
 | Newark | 0 | 21 | 0.0 | 27.6 |
 | San Francisco | 0 | 0 | 0.0 | 0.0 |
 
@@ -71,7 +71,7 @@ Model output in mm over the window; the current day includes forecast hours.
 | San Francisco | 165.1 | 16 |
 | Newark | 146.5 | 10 |
 | New York | 136.6 | 9 |
-| Chicago | 73.1 | 12 |
+| Chicago | 71.9 | 11 |
 
 ## City leaders, 2026-12-21 (latest day complete in every city)
 
@@ -88,10 +88,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | --- |
-| Chicago | 2026-12-22 07:05:22.050532 | 0.0 | 0 | 2026-12-22 23:00:00 |
-| New York | 2026-12-22 07:05:22.050532 | 0.0 | 0 | 2026-12-22 23:00:00 |
-| Newark | 2026-12-22 07:05:22.050532 | 0.0 | 0 | 2026-12-22 23:00:00 |
-| San Francisco | 2026-12-22 07:05:22.050532 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| Chicago | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| New York | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| Newark | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
+| San Francisco | 2026-12-22 10:05:16.985936 | 0.0 | 0 | 2026-12-22 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -117,14 +117,14 @@ By daily average temperature, within the current data window only. Model output,
 
 ## Week over week temperature
 
-Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. Two short windows of model output, not a climate trend.
+Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. The minimum is the fewest stored hourly rows on any one date in either window. Two short windows of model output, not a climate trend.
 
-| City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) |
-| --- | --- | ---: | --- | ---: | ---: |
-| Chicago | 2026-12-15 to 2026-12-21 | -0.4 | 2026-12-08 to 2026-12-14 | 2.34 | -2.74 |
-| New York | 2026-12-15 to 2026-12-21 | 5.63 | 2026-12-08 to 2026-12-14 | 7.57 | -1.94 |
-| Newark | 2026-12-15 to 2026-12-21 | 5.74 | 2026-12-08 to 2026-12-14 | 6.91 | -1.18 |
-| San Francisco | 2026-12-15 to 2026-12-21 | 9.75 | 2026-12-08 to 2026-12-14 | 9.22 | +0.53 |
+| City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) | Min. hours on any date |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| Chicago | 2026-12-15 to 2026-12-21 | -0.4 | 2026-12-08 to 2026-12-14 | 2.34 | -2.74 | 24 |
+| New York | 2026-12-15 to 2026-12-21 | 5.63 | 2026-12-08 to 2026-12-14 | 7.57 | -1.94 | 24 |
+| Newark | 2026-12-15 to 2026-12-21 | 5.74 | 2026-12-08 to 2026-12-14 | 6.92 | -1.18 | 24 |
+| San Francisco | 2026-12-15 to 2026-12-21 | 9.75 | 2026-12-08 to 2026-12-14 | 9.22 | +0.53 | 24 |
 
 ## Degree days (base 18 C)
 

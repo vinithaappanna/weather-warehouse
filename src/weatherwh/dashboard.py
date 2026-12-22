@@ -129,12 +129,12 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
     if days < 1:
         raise ValueError("days must be positive")
     rows = con.execute(
-        "SELECT city, day, avg_temp_c FROM mart_daily_city "
+        "SELECT city, day, avg_temp_c, hours_observed FROM mart_daily_city "
         "WHERE avg_temp_c IS NOT NULL ORDER BY city, day").fetchall()
     per: dict[str, list] = {}
-    for city, day, avg in rows:
+    for city, day, avg, hours in rows:
         if day_status(city, day, now_utc) == "complete":
-            per.setdefault(city, []).append((day, avg))
+            per.setdefault(city, []).append((day, avg, hours))
     out = []
     for city, vals in sorted(per.items()):
         if len(vals) < 2 * days:
@@ -142,10 +142,11 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
         window = vals[-2 * days:]
         if any((right[0] - left[0]).days != 1 for left, right in zip(window, window[1:])):
             continue
-        cur = sum(v for _, v in window[-days:]) / days
-        prev = sum(v for _, v in window[:days]) / days
+        cur = sum(v for _, v, _ in window[-days:]) / days
+        prev = sum(v for _, v, _ in window[:days]) / days
         out.append({"city": city, "current_c": round(cur, 2), "previous_c": round(prev, 2),
                     "change_c": round(cur - prev, 2),
+                    "min_hours_per_day": min(h for _, _, h in window),
                     "current_dates": (window[-days][0].isoformat(), window[-1][0].isoformat()),
                     "previous_dates": (window[0][0].isoformat(), window[-days - 1][0].isoformat())})
     return out
@@ -524,13 +525,14 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         lines += ["", "## Week over week temperature", "",
                   "Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. "
                   "Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. "
+                  "The minimum is the fewest stored hourly rows on any one date in either window. "
                   "Two short windows of model output, not a climate trend.", "",
-                  "| City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) |", "| --- | --- | ---: | --- | ---: | ---: |"]
+                  "| City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) | Min. hours on any date |", "| --- | --- | ---: | --- | ---: | ---: | ---: |"]
         for w in wow:
             latest = " to ".join(w["current_dates"])
             previous = " to ".join(w["previous_dates"])
             lines.append(f"| {w['city']} | {latest} | {w['current_c']} | {previous} | "
-                         f"{w['previous_c']} | {w['change_c']:+.2f} |")
+                         f"{w['previous_c']} | {w['change_c']:+.2f} | {w['min_hours_per_day']} |")
     dd = degree_days(con)
     if dd:
         lines += ["", "## Degree days (base 18 C)", "",
