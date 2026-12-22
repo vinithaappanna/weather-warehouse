@@ -145,7 +145,9 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
         cur = sum(v for _, v in window[-days:]) / days
         prev = sum(v for _, v in window[:days]) / days
         out.append({"city": city, "current_c": round(cur, 2), "previous_c": round(prev, 2),
-                    "change_c": round(cur - prev, 2)})
+                    "change_c": round(cur - prev, 2),
+                    "current_dates": (window[-days][0].isoformat(), window[-1][0].isoformat()),
+                    "previous_dates": (window[0][0].isoformat(), window[-days - 1][0].isoformat())})
     return out
 
 
@@ -523,9 +525,12 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. "
                   "Cities with a gap in those windows are omitted. Ended dates do not guarantee full hourly coverage. "
                   "Two short windows of model output, not a climate trend.", "",
-                  "| City | Latest 7 days (C) | Previous 7 days (C) | Change (C) |", "| --- | ---: | ---: | ---: |"]
+                  "| City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) |", "| --- | --- | ---: | --- | ---: | ---: |"]
         for w in wow:
-            lines.append(f"| {w['city']} | {w['current_c']} | {w['previous_c']} | {w['change_c']:+.2f} |")
+            latest = " to ".join(w["current_dates"])
+            previous = " to ".join(w["previous_dates"])
+            lines.append(f"| {w['city']} | {latest} | {w['current_c']} | {previous} | "
+                         f"{w['previous_c']} | {w['change_c']:+.2f} |")
     dd = degree_days(con)
     if dd:
         lines += ["", "## Degree days (base 18 C)", "",

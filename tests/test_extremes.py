@@ -249,7 +249,9 @@ def test_week_over_week_temp_windows_and_omission():
     warehouse.refresh(con, rows)
     now = dt.datetime(2026, 11, 10, 12, tzinfo=dt.timezone.utc)   # all days complete
     out = dashboard.week_over_week_temp(con, now_utc=now, days=3)
-    assert out == [{"city": "A", "current_c": 14.0, "previous_c": 10.0, "change_c": 4.0}]   # B too short
+    assert out == [{"city": "A", "current_c": 14.0, "previous_c": 10.0, "change_c": 4.0,
+                    "current_dates": ("2026-11-04", "2026-11-06"),
+                    "previous_dates": ("2026-11-01", "2026-11-03")}]  # B too short
     assert dashboard.week_over_week_temp(_empty()) == []
     con.close()
 
