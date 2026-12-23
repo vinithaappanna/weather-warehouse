@@ -193,7 +193,8 @@ def test_source_freshness_counts_failures_since_last_success():
     assert out["A"]["last_success"] == t and out["A"]["age_hours"] == 5.0 and out["A"]["failed_since"] == 1
     assert out["B"]["age_hours"] == 2.0 and out["B"]["failed_since"] == 0
     assert out["C"]["last_success"] is None and out["C"]["age_hours"] is None and out["C"]["failed_since"] == 1
-    assert "## Source freshness" in dashboard.render_markdown(con)
+    assert out["A"]["last_success_rows"] == 1 and out["C"]["last_success_rows"] is None
+    assert "Rows returned" in dashboard.render_markdown(con)
 
 
 def test_dry_streaks_current_and_longest_complete_days_only():
@@ -1196,7 +1197,7 @@ def test_dashboard_flags_future_fetch_time_without_reporting_an_age():
     warehouse.record_fetch(con, [{'city': 'A', 'hour': now}], ['A'], now=future)
     row, = dashboard.source_freshness(con, now=now)
     assert row['future_success_timestamp'] is True and row['age_hours'] is None
-    assert 'Invalid: future fetch timestamp | - |' in dashboard.render_markdown(con)
+    assert 'Invalid: future fetch timestamp | - | - |' in dashboard.render_markdown(con)
 
 
 def test_missing_rain_total_is_not_a_dry_day():

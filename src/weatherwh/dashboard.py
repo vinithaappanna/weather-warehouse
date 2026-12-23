@@ -55,6 +55,7 @@ def source_freshness(con, now: dt.datetime | None = None) -> list[dict]:
         failed_since = sum(1 for r in mine if (last is None or r[1] > last) and not (r[2] and r[2] > 0))
         future = last is not None and last > now
         out.append({"city": city, "last_success": last, "future_success_timestamp": future,
+                    "last_success_rows": good[-1][2] if good and not future else None,
                     "age_hours": round((now - last).total_seconds() / 3600, 1) if last and not future else None,
                     "failed_since": failed_since, "latest_hour": latest_hour.get(city)})
     return out
@@ -497,14 +498,16 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     if fresh:
         lines += ["", "## Source freshness", "",
                   "Last successful Open-Meteo fetch per city (empty or failed fetches do not count). "
-                  "The latest hour is normally ahead of now because the feed includes forecast hours.", "",
-                  "| City | Last successful fetch | Age (h) | Failed fetches since | Latest hour held |",
-                  "| --- | --- | ---: | ---: | --- |"]
+                  "Rows returned by the last successful fetch include any overlapping hours. "
+                  "The latest hour held is normally ahead of now because the feed includes forecast hours.", "",
+                  "| City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |",
+                  "| --- | --- | ---: | ---: | ---: | --- |"]
         for f in fresh:
             age = "Invalid: future fetch timestamp" if f["future_success_timestamp"] else f["age_hours"]
             failures = "-" if f["future_success_timestamp"] else f["failed_since"]
+            returned = f["last_success_rows"] if f["last_success_rows"] is not None else "-"
             lines.append(f"| {f['city']} | {f['last_success'] or 'never'} | "
-                         f"{age if age is not None else '-'} | {failures} | "
+                         f"{age if age is not None else '-'} | {returned} | {failures} | "
                          f"{f['latest_hour'] or '-'} |")
     streaks = dry_streaks(con)
     if streaks:
