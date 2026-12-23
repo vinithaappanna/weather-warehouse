@@ -481,15 +481,16 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| city | day | avg temp C | z-score |", "| --- | --- | ---: | ---: |"]
         for a in unusual:
             lines.append(f"| {a['city']} | {a['day']} | {a['avg_temp_c']} | {a['z']} |")
-    wet = extremes.precip_by_city(con)
+    wet = extremes.precip_by_city(con, completed_as_of=generated_at)
     if wet:
         lines += ["", "## Precipitation", "",
-                  "Model output in mm over the window; the current day includes forecast hours.", "",
+                  "Model output in mm for ended city-local days. The chart also shows the day in progress, "
+                  "which includes forecast hours and is not in this table. Check the day counts before comparing cities.", "",
                   "![Daily precipitation by city](precip_by_city.png)", "",
-                  "| city | total mm | wet days (>=1 mm) |",
-                  "| --- | ---: | ---: |"]
-        for city, total, days in wet:
-            lines.append(f"| {city} | {total} | {days} |")
+                  "| city | total mm | wet days (>=1 mm) | days counted | first day | last day |",
+                  "| --- | ---: | ---: | ---: | --- | --- |"]
+        for city, total, wet_days, days, first, last in wet:
+            lines.append(f"| {city} | {total} | {wet_days} | {days} | {first} | {last} |")
     lead = daily_leaders(con, now_utc=None)
     if lead:
         lines += ["", f"## City leaders, {lead['day']} (latest day complete in every city)", "",

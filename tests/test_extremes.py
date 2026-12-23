@@ -1224,3 +1224,12 @@ def test_week_over_week_does_not_fall_back_to_stale_dates_when_latest_temperatur
     con.execute("UPDATE mart_daily_city SET avg_temp_c = NULL WHERE day = '2026-11-05'")
     now = dt.datetime(2026, 11, 6, 12, tzinfo=dt.timezone.utc)
     assert dashboard.week_over_week_temp(con, now_utc=now, days=2) == []
+
+
+def test_precip_by_city_completed_only_skips_the_day_in_progress():
+    con = warehouse.connect(":memory:")
+    load(con, [("A", 0, 2.0, 0.0), ("A", 1, 0.5, 0.0), ("A", 2, 9.0, 0.0)])
+    days = [r[0] for r in con.execute("SELECT day FROM mart_daily_city ORDER BY day").fetchall()]
+    now = dt.datetime.combine(days[-1], dt.time(12), tzinfo=dt.timezone.utc)
+    assert extremes.precip_by_city(con, completed_as_of=now) == [("A", 2.5, 1, 2, days[0], days[1])]
+    con.close()

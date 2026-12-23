@@ -34,14 +34,25 @@ def severe_days(con, rain_mm: float = HEAVY_RAIN_MM, wind_kmh: float = STRONG_WI
     return out
 
 
-def precip_by_city(con) -> list[tuple[str, float, int]]:
+def precip_by_city(con, completed_as_of: dt.datetime | None = None) -> list[tuple]:
     """(city, total precipitation mm, wet days) over the mart, wettest first.
-    A wet day has at least 1 mm."""
-    return con.execute(
-        "SELECT city, round(sum(total_precip_mm), 1), "
-        "count(*) FILTER (WHERE total_precip_mm >= 1) "
-        "FROM mart_daily_city GROUP BY city ORDER BY 2 DESC, city"
-    ).fetchall()
+    A wet day has at least 1 mm. With completed_as_of, only city-local days
+    that had ended by then count, and each row also carries the number of days
+    counted and the first and last of them."""
+    if completed_as_of is None:
+        return con.execute(
+            "SELECT city, round(sum(total_precip_mm), 1), "
+            "count(*) FILTER (WHERE total_precip_mm >= 1) "
+            "FROM mart_daily_city GROUP BY city ORDER BY 2 DESC, city"
+        ).fetchall()
+    per: dict[str, list] = {}
+    for city, day, mm in con.execute(
+            "SELECT city, day, total_precip_mm FROM mart_daily_city ORDER BY city, day").fetchall():
+        if mm is not None and day_status(city, day, completed_as_of) == "complete":
+            per.setdefault(city, []).append((day, mm))
+    out = [(city, round(sum(mm for _, mm in v), 1), sum(mm >= 1 for _, mm in v), len(v), v[0][0], v[-1][0])
+           for city, v in per.items()]
+    return sorted(out, key=lambda r: (-r[1], r[0]))
 
 
 def city_today(city: str, now_utc: dt.datetime | None = None) -> dt.date:
