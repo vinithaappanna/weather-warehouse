@@ -411,3 +411,14 @@ def test_restore_rejects_noncanonical_city_day_keys(tmp_path, con, city, day):
     with pytest.raises(ValueError, match='noncanonical city-day'):
         warehouse.merge_mart_csv(con, snap)
     assert con.execute('SELECT city, day FROM mart_daily_city').fetchall() == [('Newark', dt.date(2026, 11, 14))]
+
+
+def test_dashboard_exposure_skips_the_in_progress_day(con):
+    from weatherwh import dashboard
+
+    rows = [{"city": "Newark", "hour": dt.datetime(2026, 7, day, 12), "ingested_at": INGESTED,
+             "temperature_2m": 35.0, "precipitation": 0.0, "wind_speed_10m": 1.0} for day in (1, 2)]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 7, 2, 16, 0, tzinfo=dt.timezone.utc)
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| Newark | 1 | 2026-07-01 | 2026-07-01 | 1 | 0 | 5.0 | 0.0 |" in md

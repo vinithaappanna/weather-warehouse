@@ -456,19 +456,23 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     ]
     for row in rows:
         lines.append("| " + " | ".join(str(v) for v in row) + " |")
-    exposure = con.execute(
-        "SELECT city, sum(heat_hours), sum(cold_hours), "
-        "round(sum(heat_degree_hours), 1), round(sum(cold_degree_hours), 1) "
-        "FROM mart_exposure_city GROUP BY city ORDER BY city"
-    ).fetchall()
-    if exposure:
-        lines += ["", "## Heat / cold exposure (current window)", "",
-                  "Hours at or above 30C / at or below 0C and degree-hours beyond "
-                  "each threshold. Illustrative thresholds, not clinical guidance.", "",
-                  "| city | heat hours | cold hours | heat degree-hours | cold degree-hours |",
-                  "| --- | ---: | ---: | ---: | ---: |"]
-        for row in exposure:
-            lines.append("| " + " | ".join(str(v) for v in row) + " |")
+    by_city: dict[str, list] = {}
+    for city, day, *values in con.execute(
+            "SELECT city, day, heat_hours, cold_hours, heat_degree_hours, cold_degree_hours "
+            "FROM mart_exposure_city ORDER BY city, day").fetchall():
+        if extremes.day_status(city, day, generated_at) == "complete":
+            by_city.setdefault(city, []).append((day, values))
+    if by_city:
+        lines += ["", "## Heat / cold exposure (completed days)", "",
+                  "Hours at or above 30C / at or below 0C and degree-hours beyond each threshold, "
+                  "for ended city-local days only, so later forecast hours are not counted. "
+                  "An ended day may have missing hours. Model output; illustrative thresholds, not clinical guidance.", "",
+                  "| city | days | first day | last day | heat hours | cold hours | heat degree-hours | cold degree-hours |",
+                  "| --- | ---: | --- | --- | ---: | ---: | ---: | ---: |"]
+        for city, rows_ in by_city.items():
+            heat, cold, heat_dh, cold_dh = (sum(v[i] for _, v in rows_) for i in range(4))
+            lines.append(f"| {city} | {len(rows_)} | {rows_[0][0]} | {rows_[-1][0]} | {heat} | {cold} | "
+                         f"{round(heat_dh, 1)} | {round(cold_dh, 1)} |")
     unusual = anomalies.load_and_find(con)[:8]
     if unusual:
         lines += ["", "## Unusual days", "",
