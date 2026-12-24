@@ -1233,3 +1233,11 @@ def test_precip_by_city_completed_only_skips_the_day_in_progress():
     now = dt.datetime.combine(days[-1], dt.time(12), tzinfo=dt.timezone.utc)
     assert extremes.precip_by_city(con, completed_as_of=now) == [("A", 2.5, 1, 2, days[0], days[1])]
     con.close()
+
+
+def test_degree_days_table_shows_short_days():
+    con = warehouse.connect(":memory:")
+    load(con, [("A", 0, 0.0, 5.0), ("A", 1, 0.0, 5.0)])       # one hourly value per day
+    md = dashboard.render_markdown(con, generated_at=dt.datetime(2026, 11, 10, tzinfo=dt.timezone.utc))
+    assert "| A | 2 | 2 | 16.0 | 0.0 |" in md
+    con.close()

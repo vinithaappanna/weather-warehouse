@@ -548,9 +548,12 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         lines += ["", "## Degree days (base 18 C)", "",
                   "Heating degree days sum how far each completed day's average fell below 18 C; cooling degree days the reverse. "
                   "Illustrative base, model output, current window only.", "",
-                  "| City | Days | Heating degree days | Cooling degree days |", "| --- | ---: | ---: | ---: |"]
+                  "| City | Days | Days with under 24 hourly values | Heating degree days | Cooling degree days |",
+                  "| --- | ---: | ---: | ---: | ---: |"]
+        # a short day's average can lean warm or cold, so say how many are in the totals
+        short = {c["city"]: c["short_days"] for c in data_coverage(con)}
         for d in dd:
-            lines.append(f"| {d['city']} | {d['days']} | {d['hdd']} | {d['cdd']} |")
+            lines.append(f"| {d['city']} | {d['days']} | {short.get(d['city'], 0)} | {d['hdd']} | {d['cdd']} |")
     wet = wettest_days(con)
     if wet:
         lines += ["", "## Wettest completed days", "", "Model output, current window only.", "",
