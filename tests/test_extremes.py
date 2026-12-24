@@ -1252,3 +1252,16 @@ def test_week_over_week_precip_sums_ended_days_and_omits_gaps():
     assert [(r["city"], r["latest_mm"], r["previous_mm"], r["change_mm"], r["min_hours"]) for r in out] == [
         ("A", 12.0, 3.0, 9.0, 1)]
     con.close()
+
+
+def test_longest_freezing_spell_breaks_on_gaps_and_skips_today():
+    con = warehouse.connect(":memory:")
+    def r(day, hour, t):
+        return {"city": "A", "hour": T0 + dt.timedelta(days=day, hours=hour), "ingested_at": T0,
+                "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 1.0}
+    warehouse.refresh(con, [r(0, 0, -1.0), r(0, 1, 0.0), r(0, 2, 1.0), r(0, 3, -1.0), r(0, 5, -1.0),
+                            r(2, 0, -5.0), r(2, 1, -5.0), r(2, 2, -5.0)])
+    now = dt.datetime(2026, 11, 3, 12, tzinfo=dt.timezone.utc)       # day offset 2 in progress
+    out = dashboard.longest_freezing_spells(con, now_utc=now)
+    assert out == [{"city": "A", "hours": 2, "start": T0, "end": T0 + dt.timedelta(hours=1)}]
+    con.close()

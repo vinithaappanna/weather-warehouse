@@ -181,6 +181,32 @@ def week_over_week_precip(con, now_utc: dt.datetime | None = None, days: int = 7
     return out
 
 
+def longest_freezing_spells(con, now_utc: dt.datetime | None = None, at_or_below_c: float = 0.0) -> list[dict]:
+    """Per city: the longest run of consecutive hourly values at or below the
+    threshold on ended local dates. A missing hour or temperature ends a run,
+    so a spell across a gap is not joined. Earliest run wins ties. Model
+    output; an illustrative cold-exposure view, not an advisory."""
+    from .extremes import day_status
+
+    best: dict[str, dict] = {}
+    run_city, run_start, prev, length = None, None, None, 0
+    for city, hour, t in con.execute("SELECT city, hour, temperature_c FROM stg_hourly ORDER BY city, hour").fetchall():
+        if day_status(city, hour.date(), now_utc) != "complete":
+            continue
+        row = best.setdefault(city, {"city": city, "hours": 0, "start": None, "end": None})
+        if t is None or t > at_or_below_c:
+            length, prev, run_city = 0, None, city
+            continue
+        if city == run_city and prev is not None and hour - prev == dt.timedelta(hours=1):
+            length += 1
+        else:
+            run_start, length = hour, 1
+        run_city, prev = city, hour
+        if length > row["hours"]:
+            row.update(hours=length, start=run_start, end=hour)
+    return [best[c] for c in sorted(best)]
+
+
 def degree_days(con, now_utc: dt.datetime | None = None, base_c: float = 18.0) -> list[dict]:
     """Per city over completed days: heating degree days (sum of base minus
     daily average temperature where the day is colder than base) and cooling
@@ -617,6 +643,16 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| City | Days | Frost days | Share | Coldest minimum (C) | On |", "| --- | ---: | ---: | ---: | ---: | --- |"]
         for f in frost:
             lines.append(f"| {f['city']} | {f['days']} | {f['frost_days']} | {f['share']:.1%} | {f['coldest_c']} | {f['coldest_day']} |")
+    spells = longest_freezing_spells(con, now_utc=generated_at)
+    if spells:
+        lines += ["", "## Longest spell at or below 0 C", "",
+                  "Consecutive hourly values on ended local dates; a missing hour ends a spell. Local times, "
+                  "start and end hours inclusive. Model output; an illustrative cold-exposure view, not an advisory.", "",
+                  "| City | Hours | First hour | Last hour |", "| --- | ---: | --- | --- |"]
+        for s in spells:
+            first = f"{s['start']:%Y-%m-%d %H:00}" if s["start"] else "-"
+            last = f"{s['end']:%Y-%m-%d %H:00}" if s["end"] else "-"
+            lines.append(f"| {s['city']} | {s['hours']} | {first} | {last} |")
     corr = city_temp_correlation(con)
     if corr:
         lines += ["", "## City temperature co-movement", "",
