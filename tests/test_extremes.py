@@ -1241,3 +1241,14 @@ def test_degree_days_table_shows_short_days():
     md = dashboard.render_markdown(con, generated_at=dt.datetime(2026, 11, 10, tzinfo=dt.timezone.utc))
     assert "| A | 2 | 2 | 16.0 | 0.0 |" in md
     con.close()
+
+
+def test_week_over_week_precip_sums_ended_days_and_omits_gaps():
+    con = warehouse.connect(":memory:")
+    load(con, [("A", 0, 1.0, 5.0), ("A", 1, 2.0, 5.0), ("A", 2, 4.0, 5.0), ("A", 3, 8.0, 5.0), ("A", 4, 99.0, 5.0),
+               ("B", 0, 1.0, 5.0), ("B", 2, 1.0, 5.0), ("B", 3, 1.0, 5.0), ("B", 5, 1.0, 5.0)])
+    now = dt.datetime(2026, 11, 5, 12, tzinfo=dt.timezone.utc)        # day offset 4 in progress
+    out = dashboard.week_over_week_precip(con, now_utc=now, days=2)
+    assert [(r["city"], r["latest_mm"], r["previous_mm"], r["change_mm"], r["min_hours"]) for r in out] == [
+        ("A", 12.0, 3.0, 9.0, 1)]
+    con.close()

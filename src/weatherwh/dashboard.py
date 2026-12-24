@@ -155,6 +155,32 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
     return out
 
 
+def week_over_week_precip(con, now_utc: dt.datetime | None = None, days: int = 7) -> list[dict]:
+    """Per city: total precipitation over the latest `days` consecutive ended
+    local dates vs the preceding `days`. A gap or missing total in either window
+    omits the city. Model output; two short windows, not a trend."""
+    from .extremes import day_status
+
+    per: dict[str, list] = {}
+    for city, day, mm, hours in con.execute(
+            "SELECT city, day, total_precip_mm, hours_observed FROM mart_daily_city ORDER BY city, day").fetchall():
+        if day_status(city, day, now_utc) == "complete":
+            per.setdefault(city, []).append((day, mm, hours))
+    out = []
+    for city, vals in sorted(per.items()):
+        window = vals[-2 * days:]
+        if (len(window) < 2 * days or any(mm is None for _, mm, _ in window)
+                or any((b[0] - a[0]).days != 1 for a, b in zip(window, window[1:]))):
+            continue
+        cur = sum(mm for _, mm, _ in window[days:])
+        prev = sum(mm for _, mm, _ in window[:days])
+        out.append({"city": city, "latest_mm": round(cur, 1), "previous_mm": round(prev, 1),
+                    "change_mm": round(cur - prev, 1), "latest_dates": (window[days][0], window[-1][0]),
+                    "previous_dates": (window[0][0], window[days - 1][0]),
+                    "min_hours": min(h for _, _, h in window)})
+    return out
+
+
 def degree_days(con, now_utc: dt.datetime | None = None, base_c: float = 18.0) -> list[dict]:
     """Per city over completed days: heating degree days (sum of base minus
     daily average temperature where the day is colder than base) and cooling
@@ -543,6 +569,17 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             previous = " to ".join(w["previous_dates"])
             lines.append(f"| {w['city']} | {latest} | {w['current_c']} | {previous} | "
                          f"{w['previous_c']} | {w['change_c']:+.2f} | {w['min_hours_per_day']} |")
+    rain = week_over_week_precip(con, now_utc=generated_at)
+    if rain:
+        lines += ["", "## Week over week precipitation", "",
+                  "Totals for the latest 7 ended local dates vs the 7 before. Model output; rain is uneven, so two "
+                  "weeks are not a trend. The minimum is the fewest hourly rows on any date in either window.", "",
+                  "| City | Latest local dates | Total (mm) | Previous local dates | Total (mm) | Change (mm) | Min. hours on any date |",
+                  "| --- | --- | ---: | --- | ---: | ---: | ---: |"]
+        for r in rain:
+            lines.append(f"| {r['city']} | {r['latest_dates'][0]} to {r['latest_dates'][1]} | {r['latest_mm']} | "
+                         f"{r['previous_dates'][0]} to {r['previous_dates'][1]} | {r['previous_mm']} | "
+                         f"{r['change_mm']:+} | {r['min_hours']} |")
     dd = degree_days(con)
     if dd:
         lines += ["", "## Degree days (base 18 C)", "",

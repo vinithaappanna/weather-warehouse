@@ -1,13 +1,13 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-24 12:05 UTC.
+Generated 2026-12-24 15:05 UTC.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hours_observed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-24 | -5.48 | -7.9 | -3.2 | 0.0 | 37.1 | 24 |
-| New York | 2026-12-24 | 15.55 | 12.8 | 17.4 | 58.6 | 45.4 | 24 |
-| Newark | 2026-12-24 | 15.85 | 12.5 | 18.3 | 78.5 | 38.8 | 24 |
-| San Francisco | 2026-12-24 | 9.55 | 5.6 | 13.6 | 1.4 | 19.8 | 24 |
+| Chicago | 2026-12-24 | -5.13 | -6.8 | -3.2 | 0.0 | 37.0 | 24 |
+| New York | 2026-12-24 | 15.89 | 14.0 | 17.0 | 84.4 | 44.9 | 24 |
+| Newark | 2026-12-24 | 16.23 | 13.3 | 17.8 | 50.2 | 39.2 | 24 |
+| San Francisco | 2026-12-24 | 9.59 | 5.6 | 14.1 | 4.6 | 21.6 | 24 |
 | Chicago | 2026-12-23 | 8.5 | -2.8 | 12.9 | 12.9 | 35.9 | 24 |
 | New York | 2026-12-23 | 10.81 | 2.1 | 16.7 | 0.0 | 27.4 | 24 |
 | Newark | 2026-12-23 | 10.35 | 2.6 | 15.7 | 0.8 | 21.8 | 24 |
@@ -88,10 +88,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-24 07:04:59.851361 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
-| New York | 2026-12-24 07:04:59.851361 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
-| Newark | 2026-12-24 07:04:59.851361 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
-| San Francisco | 2026-12-24 07:04:59.851361 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
+| Chicago | 2026-12-24 10:05:35.380731 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
+| New York | 2026-12-24 10:05:35.380731 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
+| Newark | 2026-12-24 10:05:35.380731 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
+| San Francisco | 2026-12-24 10:05:35.380731 | 0.0 | 192 | 0 | 2026-12-24 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -125,6 +125,17 @@ Mean of stored daily average temperatures for the latest 7 ended local dates vs 
 | New York | 2026-12-17 to 2026-12-23 | 4.72 | 2026-12-10 to 2026-12-16 | 8.93 | -4.21 | 24 |
 | Newark | 2026-12-17 to 2026-12-23 | 4.75 | 2026-12-10 to 2026-12-16 | 8.61 | -3.86 | 24 |
 | San Francisco | 2026-12-17 to 2026-12-23 | 9.13 | 2026-12-10 to 2026-12-16 | 9.32 | -0.19 | 24 |
+
+## Week over week precipitation
+
+Totals for the latest 7 ended local dates vs the 7 before. Model output; rain is uneven, so two weeks are not a trend. The minimum is the fewest hourly rows on any date in either window.
+
+| City | Latest local dates | Total (mm) | Previous local dates | Total (mm) | Change (mm) | Min. hours on any date |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| Chicago | 2026-12-17 to 2026-12-23 | 14.5 | 2026-12-10 to 2026-12-16 | 9.2 | +5.3 | 24 |
+| New York | 2026-12-17 to 2026-12-23 | 0.0 | 2026-12-10 to 2026-12-16 | 40.1 | -40.1 | 24 |
+| Newark | 2026-12-17 to 2026-12-23 | 0.8 | 2026-12-10 to 2026-12-16 | 35.1 | -34.3 | 24 |
+| San Francisco | 2026-12-17 to 2026-12-23 | 18.8 | 2026-12-10 to 2026-12-16 | 0.0 | +18.8 | 24 |
 
 ## Degree days (base 18 C)
 
@@ -276,8 +287,8 @@ Daily rain >= 10 mm or wind >= 50 km/h. Illustrative thresholds, not official we
 
 | city | day | precip mm | max wind km/h | why | day status |
 | --- | --- | ---: | ---: | --- | --- |
-| New York | 2026-12-24 | 58.6 | 45.4 | heavy rain | in progress (includes forecast hours) |
-| Newark | 2026-12-24 | 78.5 | 38.8 | heavy rain | in progress (includes forecast hours) |
+| New York | 2026-12-24 | 84.4 | 44.9 | heavy rain | in progress (includes forecast hours) |
+| Newark | 2026-12-24 | 50.2 | 39.2 | heavy rain | in progress (includes forecast hours) |
 | Chicago | 2026-12-23 | 12.9 | 35.9 | heavy rain | complete |
 | San Francisco | 2026-12-21 | 11.6 | 14.3 | heavy rain | complete |
 | New York | 2026-12-14 | 30.4 | 40.8 | heavy rain | complete |
