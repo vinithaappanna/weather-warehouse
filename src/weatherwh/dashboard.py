@@ -581,6 +581,15 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| City | Streak at latest stored ended date (days) | Longest streak (days) |", "| --- | ---: | ---: |"]
         for d in streaks:
             lines.append(f"| {d['city']} | {d['current_dry_days']} | {d['longest_dry_days']} |")
+    thaw = extremes.freeze_thaw_days(con, now_utc=generated_at)
+    if thaw:
+        lines += ["", "## Freeze-thaw days", "",
+                  "Completed days with a low at or below 0 C and a high above it. Model output; a plain "
+                  "temperature screen that could prompt a look at property or road exposure, not a measure of damage.", "",
+                  "| City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest |",
+                  "| --- | ---: | ---: | ---: | --- |"]
+        for r in thaw:
+            lines.append(f"| {r['city']} | {r['freeze_thaw_days']} | {r['days']} | {r['skipped']} | {r['latest'] or '-'} |")
     temps = temperature_records(con)
     if temps:
         lines += ["", "## Warmest and coldest completed days", "",

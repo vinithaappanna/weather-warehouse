@@ -1,6 +1,6 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-25 20:01 UTC.
+Generated 2026-12-25 20:02 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
@@ -91,10 +91,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-25 15:01:55.534772 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
-| New York | 2026-12-25 15:01:55.534772 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
-| Newark | 2026-12-25 15:01:55.534772 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
-| San Francisco | 2026-12-25 15:01:55.534772 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| Chicago | 2026-12-25 15:02:55.073358 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| New York | 2026-12-25 15:02:55.073358 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| Newark | 2026-12-25 15:02:55.073358 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| San Francisco | 2026-12-25 15:02:55.073358 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -106,6 +106,17 @@ Consecutive completed days below 1 mm of rain. Model output; illustrative, not a
 | New York | 0 | 12 |
 | Newark | 0 | 12 |
 | San Francisco | 0 | 16 |
+
+## Freeze-thaw days
+
+Completed days with a low at or below 0 C and a high above it. Model output; a plain temperature screen that could prompt a look at property or road exposure, not a measure of damage.
+
+| City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest |
+| --- | ---: | ---: | ---: | --- |
+| Chicago | 22 | 46 | 0 | 2026-12-23 |
+| Newark | 6 | 46 | 0 | 2026-12-20 |
+| New York | 4 | 46 | 0 | 2026-12-20 |
+| San Francisco | 0 | 46 | 0 | - |
 
 ## Warmest and coldest completed days
 

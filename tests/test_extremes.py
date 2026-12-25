@@ -1292,3 +1292,21 @@ def test_main_table_labels_in_progress_days_as_including_forecast_hours():
     assert table[0].endswith("| in progress (includes forecast hours) |")
     assert table[1].endswith("| ended |")
     assert "hourly_values" in md and "| hours_observed |" not in md
+
+
+def test_freeze_thaw_days_counts_only_ended_days_that_cross_the_threshold():
+    from weatherwh import dashboard
+
+    now = dt.datetime(2026, 12, 25, 15, 0, tzinfo=dt.timezone.utc)
+    con = warehouse.connect(":memory:")
+    start = dt.datetime(2026, 12, 20, 0, 0)
+    # (day offset, temperatures): crosses, stays below, high exactly 0, low exactly 0, today (in progress)
+    spec = [(0, (-2.0, 3.0)), (1, (-5.0, -1.0)), (2, (-3.0, 0.0)), (3, (0.0, 4.0)), (5, (-4.0, 4.0))]
+    warehouse.refresh(con, [{"city": "Newark", "hour": start + dt.timedelta(days=d, hours=h), "ingested_at": start,
+                             "temperature_2m": t, "precipitation": 0.0, "wind_speed_10m": 1.0}
+                            for d, temps in spec for h, t in enumerate(temps)])
+    (row,) = extremes.freeze_thaw_days(con, now_utc=now)
+    assert (row["freeze_thaw_days"], row["days"], row["skipped"]) == (2, 4, 0)
+    assert row["latest"] == dt.date(2026, 12, 23)
+    assert "| Newark | 2 | 4 | 0 | 2026-12-23 |" in dashboard.render_markdown(con, now)
+    con.close()
