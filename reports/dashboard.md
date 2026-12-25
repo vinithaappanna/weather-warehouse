@@ -1,8 +1,8 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-25 15:05 UTC.
+Generated 2026-12-25 15:07 UTC.
 
-Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. `hourly_values` counts the hourly rows held, not observations.
+Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -10,32 +10,32 @@ Model output, not station readings. Rows marked in progress include forecast hou
 | New York | 2026-12-25 | 4.0 | -0.1 | 13.9 | 4.4 | 27.8 | 24 | in progress (includes forecast hours) |
 | Newark | 2026-12-25 | 4.01 | -0.0 | 13.2 | 4.1 | 23.6 | 24 | in progress (includes forecast hours) |
 | San Francisco | 2026-12-25 | 11.63 | 9.0 | 13.9 | 3.6 | 16.7 | 24 | in progress (includes forecast hours) |
-| Chicago | 2026-12-24 | -5.32 | -7.2 | -3.2 | 0.0 | 37.0 | 24 | complete |
-| New York | 2026-12-24 | 15.94 | 14.9 | 16.9 | 79.2 | 41.6 | 24 | complete |
-| Newark | 2026-12-24 | 16.36 | 15.1 | 17.7 | 67.0 | 39.2 | 24 | complete |
-| San Francisco | 2026-12-24 | 9.06 | 5.0 | 12.4 | 7.5 | 14.3 | 24 | complete |
-| Chicago | 2026-12-23 | 8.5 | -2.8 | 12.9 | 12.9 | 35.9 | 24 | complete |
-| New York | 2026-12-23 | 10.81 | 2.1 | 16.7 | 0.0 | 27.4 | 24 | complete |
-| Newark | 2026-12-23 | 10.35 | 2.6 | 15.7 | 0.8 | 21.8 | 24 | complete |
-| San Francisco | 2026-12-23 | 7.28 | 3.8 | 12.3 | 0.0 | 10.6 | 24 | complete |
-| Chicago | 2026-12-22 | 10.28 | 4.3 | 12.8 | 0.8 | 23.4 | 24 | complete |
-| New York | 2026-12-22 | 4.11 | 0.4 | 8.4 | 0.0 | 11.0 | 24 | complete |
-| Newark | 2026-12-22 | 4.69 | 0.6 | 8.9 | 0.0 | 11.5 | 24 | complete |
-| San Francisco | 2026-12-22 | 7.82 | 5.2 | 12.0 | 0.0 | 12.7 | 24 | complete |
-| Chicago | 2026-12-21 | 2.71 | -1.0 | 6.4 | 0.0 | 21.7 | 24 | complete |
-| New York | 2026-12-21 | 7.58 | 4.6 | 12.3 | 0.0 | 29.9 | 24 | complete |
-| Newark | 2026-12-21 | 8.02 | 5.0 | 12.5 | 0.0 | 27.8 | 24 | complete |
-| San Francisco | 2026-12-21 | 8.47 | 6.2 | 12.0 | 11.6 | 14.3 | 24 | complete |
-| Chicago | 2026-12-20 | 2.79 | -0.1 | 8.0 | 0.0 | 14.8 | 24 | complete |
-| New York | 2026-12-20 | 2.5 | -1.5 | 6.8 | 0.0 | 19.8 | 24 | complete |
-| Newark | 2026-12-20 | 1.97 | -4.1 | 7.2 | 0.0 | 18.7 | 24 | complete |
-| San Francisco | 2026-12-20 | 10.3 | 7.3 | 15.1 | 7.2 | 24.6 | 24 | complete |
-| Chicago | 2026-12-19 | -1.29 | -6.9 | 2.7 | 0.0 | 26.7 | 24 | complete |
-| New York | 2026-12-19 | 1.98 | -0.4 | 4.5 | 0.0 | 15.8 | 24 | complete |
-| Newark | 2026-12-19 | 2.12 | -0.2 | 4.9 | 0.0 | 14.5 | 24 | complete |
-| San Francisco | 2026-12-19 | 10.2 | 6.6 | 15.4 | 0.0 | 10.5 | 24 | complete |
-| Chicago | 2026-12-18 | -0.9 | -4.5 | 1.0 | 0.0 | 15.9 | 24 | complete |
-| New York | 2026-12-18 | 3.42 | -0.2 | 7.9 | 0.0 | 16.1 | 24 | complete |
+| Chicago | 2026-12-24 | -5.32 | -7.2 | -3.2 | 0.0 | 37.0 | 24 | ended |
+| New York | 2026-12-24 | 15.94 | 14.9 | 16.9 | 79.2 | 41.6 | 24 | ended |
+| Newark | 2026-12-24 | 16.36 | 15.1 | 17.7 | 67.0 | 39.2 | 24 | ended |
+| San Francisco | 2026-12-24 | 9.06 | 5.0 | 12.4 | 7.5 | 14.3 | 24 | ended |
+| Chicago | 2026-12-23 | 8.5 | -2.8 | 12.9 | 12.9 | 35.9 | 24 | ended |
+| New York | 2026-12-23 | 10.81 | 2.1 | 16.7 | 0.0 | 27.4 | 24 | ended |
+| Newark | 2026-12-23 | 10.35 | 2.6 | 15.7 | 0.8 | 21.8 | 24 | ended |
+| San Francisco | 2026-12-23 | 7.28 | 3.8 | 12.3 | 0.0 | 10.6 | 24 | ended |
+| Chicago | 2026-12-22 | 10.28 | 4.3 | 12.8 | 0.8 | 23.4 | 24 | ended |
+| New York | 2026-12-22 | 4.11 | 0.4 | 8.4 | 0.0 | 11.0 | 24 | ended |
+| Newark | 2026-12-22 | 4.69 | 0.6 | 8.9 | 0.0 | 11.5 | 24 | ended |
+| San Francisco | 2026-12-22 | 7.82 | 5.2 | 12.0 | 0.0 | 12.7 | 24 | ended |
+| Chicago | 2026-12-21 | 2.71 | -1.0 | 6.4 | 0.0 | 21.7 | 24 | ended |
+| New York | 2026-12-21 | 7.58 | 4.6 | 12.3 | 0.0 | 29.9 | 24 | ended |
+| Newark | 2026-12-21 | 8.02 | 5.0 | 12.5 | 0.0 | 27.8 | 24 | ended |
+| San Francisco | 2026-12-21 | 8.47 | 6.2 | 12.0 | 11.6 | 14.3 | 24 | ended |
+| Chicago | 2026-12-20 | 2.79 | -0.1 | 8.0 | 0.0 | 14.8 | 24 | ended |
+| New York | 2026-12-20 | 2.5 | -1.5 | 6.8 | 0.0 | 19.8 | 24 | ended |
+| Newark | 2026-12-20 | 1.97 | -4.1 | 7.2 | 0.0 | 18.7 | 24 | ended |
+| San Francisco | 2026-12-20 | 10.3 | 7.3 | 15.1 | 7.2 | 24.6 | 24 | ended |
+| Chicago | 2026-12-19 | -1.29 | -6.9 | 2.7 | 0.0 | 26.7 | 24 | ended |
+| New York | 2026-12-19 | 1.98 | -0.4 | 4.5 | 0.0 | 15.8 | 24 | ended |
+| Newark | 2026-12-19 | 2.12 | -0.2 | 4.9 | 0.0 | 14.5 | 24 | ended |
+| San Francisco | 2026-12-19 | 10.2 | 6.6 | 15.4 | 0.0 | 10.5 | 24 | ended |
+| Chicago | 2026-12-18 | -0.9 | -4.5 | 1.0 | 0.0 | 15.9 | 24 | ended |
+| New York | 2026-12-18 | 3.42 | -0.2 | 7.9 | 0.0 | 16.1 | 24 | ended |
 
 ## Heat / cold exposure (completed days)
 
@@ -91,10 +91,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-25 10:05:27.861565 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
-| New York | 2026-12-25 10:05:27.861565 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
-| Newark | 2026-12-25 10:05:27.861565 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
-| San Francisco | 2026-12-25 10:05:27.861565 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| Chicago | 2026-12-25 10:07:18.302612 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| New York | 2026-12-25 10:07:18.302612 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| Newark | 2026-12-25 10:07:18.302612 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
+| San Francisco | 2026-12-25 10:07:18.302612 | 0.0 | 192 | 0 | 2026-12-25 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
