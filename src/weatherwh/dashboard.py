@@ -653,6 +653,14 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             first = f"{s['start']:%Y-%m-%d %H:00}" if s["start"] else "-"
             last = f"{s['end']:%Y-%m-%d %H:00}" if s["end"] else "-"
             lines.append(f"| {s['city']} | {s['hours']} | {first} | {last} |")
+    swings = extremes.biggest_temp_swings(con, now_utc=generated_at)
+    if swings:
+        lines += ["", "## Largest day-to-day temperature changes", "",
+                  "Change in daily average temperature from the day before, ended local dates only; a missing day "
+                  "breaks the pair. Model output; descriptive, not a health or weather advisory.", "",
+                  "| City | Day | Change (C) |", "| --- | --- | ---: |"]
+        for s in swings:
+            lines.append(f"| {s['city']} | {s['day']} | {s['change_c']:+} |")
     corr = city_temp_correlation(con)
     if corr:
         lines += ["", "## City temperature co-movement", "",

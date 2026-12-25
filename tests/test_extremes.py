@@ -1265,3 +1265,13 @@ def test_longest_freezing_spell_breaks_on_gaps_and_skips_today():
     out = dashboard.longest_freezing_spells(con, now_utc=now)
     assert out == [{"city": "A", "hours": 2, "start": T0, "end": T0 + dt.timedelta(hours=1)}]
     con.close()
+
+
+def test_dashboard_lists_largest_temperature_changes_for_ended_days():
+    con = warehouse.connect(":memory:")
+    warehouse.refresh(con, [{"city": "A", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": t,
+                             "precipitation": 0.0, "wind_speed_10m": 1.0} for d, t in [(0, 10.0), (1, 2.0), (2, 40.0)]])
+    md = dashboard.render_markdown(con, generated_at=dt.datetime(2026, 11, 3, 12, tzinfo=dt.timezone.utc))
+    section = md.split("## Largest day-to-day temperature changes")[1].split("## ")[0]
+    assert "| A | 2026-11-02 | -8.0 |" in section and "2026-11-03" not in section      # day in progress skipped
+    con.close()
