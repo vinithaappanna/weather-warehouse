@@ -498,16 +498,24 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         "SELECT * FROM mart_daily_city ORDER BY day DESC, city LIMIT 30"
     ).fetchall()
     cols = [d[0] for d in con.description]
+    # The newest rows are usually the day in progress: the feed already holds
+    # its later forecast hours, so say so on the row itself.
+    header = ["hourly_values" if c == "hours_observed" else c for c in cols] + ["day_status"]
     lines = [
         "# Weather Warehouse - daily dashboard",
         "",
         f"Generated {generated_at:%Y-%m-%d %H:%M} UTC.",
         "",
-        "| " + " | ".join(cols) + " |",
-        "| " + " | ".join("---" for _ in cols) + " |",
+        "Model output, not station readings. Rows marked in progress include forecast hours, so "
+        "their averages, extremes and totals can still change. Ended days can still have missing "
+        "hours: `hourly_values` counts the hourly rows held, not observations.",
+        "",
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join("---" for _ in header) + " |",
     ]
     for row in rows:
-        lines.append("| " + " | ".join(str(v) for v in row) + " |")
+        status = extremes.day_status(row[cols.index("city")], row[cols.index("day")], generated_at)
+        lines.append("| " + " | ".join(str(v) for v in row) + f" | {'ended' if status == 'complete' else status} |")
     by_city: dict[str, list] = {}
     for city, day, *values in con.execute(
             "SELECT city, day, heat_hours, cold_hours, heat_degree_hours, cold_degree_hours "

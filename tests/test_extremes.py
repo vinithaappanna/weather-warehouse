@@ -1275,3 +1275,20 @@ def test_dashboard_lists_largest_temperature_changes_for_ended_days():
     section = md.split("## Largest day-to-day temperature changes")[1].split("## ")[0]
     assert "| A | 2026-11-02 | -8.0 |" in section and "2026-11-03" not in section      # day in progress skipped
     con.close()
+
+
+def test_main_table_labels_in_progress_days_as_including_forecast_hours():
+    import datetime as dt
+    from weatherwh import dashboard, warehouse
+    from weatherwh.extremes import city_today
+
+    now = dt.datetime(2026, 12, 25, 15, 0, tzinfo=dt.timezone.utc)
+    today = city_today("Newark", now)
+    con = warehouse.connect(":memory:")
+    load(con, [("Newark", (d - T0.date()).days, 0.0, 5.0)
+               for d in (today - dt.timedelta(days=1), today)])
+    md = dashboard.render_markdown(con, now)
+    table = [l for l in md.splitlines() if l.startswith("| Newark |")][:2]
+    assert table[0].endswith("| in progress (includes forecast hours) |")
+    assert table[1].endswith("| ended |")
+    assert "hourly_values" in md and "| hours_observed |" not in md
