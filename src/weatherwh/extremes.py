@@ -101,13 +101,17 @@ def freeze_thaw_days(con, threshold_c: float = 0.0, now_utc: dt.datetime | None 
     """Ended days per city whose low was at or below threshold_c and whose high
     was above it, with the number of days checked. In-progress days are
     excluded, as are days with a missing low or high (counted separately).
-    Model output; a plain temperature screen, not a measure of damage."""
+    `wet_days` is the subset with at least DRY_DAY_MM of precipitation that day
+    (the order of rain and freeze within the day is not checked). Model
+    output; a plain screen, not a measure of damage."""
     out: dict[str, dict] = {}
-    for city, day, low, high in con.execute(
-            "SELECT city, day, min_temp_c, max_temp_c FROM mart_daily_city ORDER BY city, day").fetchall():
+    for city, day, low, high, precip in con.execute(
+            "SELECT city, day, min_temp_c, max_temp_c, total_precip_mm FROM mart_daily_city "
+            "ORDER BY city, day").fetchall():
         if day_status(city, day, now_utc) != "complete":
             continue
-        c = out.setdefault(city, {"city": city, "days": 0, "freeze_thaw_days": 0, "skipped": 0, "latest": None})
+        c = out.setdefault(city, {"city": city, "days": 0, "freeze_thaw_days": 0, "wet_days": 0,
+                                  "skipped": 0, "latest": None})
         if low is None or high is None:
             c["skipped"] += 1
             continue
@@ -115,6 +119,8 @@ def freeze_thaw_days(con, threshold_c: float = 0.0, now_utc: dt.datetime | None 
         if low <= threshold_c < high:
             c["freeze_thaw_days"] += 1
             c["latest"] = day
+            if precip is not None and precip >= DRY_DAY_MM:
+                c["wet_days"] += 1
     return sorted(out.values(), key=lambda r: (-r["freeze_thaw_days"], r["city"]))
 
 

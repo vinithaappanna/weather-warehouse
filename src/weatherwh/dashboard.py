@@ -585,11 +585,13 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
     if thaw:
         lines += ["", "## Freeze-thaw days", "",
                   "Completed days with a low at or below 0 C and a high above it. Model output; a plain "
-                  "temperature screen that could prompt a look at property or road exposure, not a measure of damage.", "",
-                  "| City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest |",
-                  "| --- | ---: | ---: | ---: | --- |"]
+                  "temperature screen that could prompt a look at property or road exposure, not a measure of damage. "
+                  "The last column counts those days with at least 1 mm of precipitation; it does not show whether "
+                  "the wet and the freezing hours overlapped.", "",
+                  "| City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest | With 1 mm+ precipitation |",
+                  "| --- | ---: | ---: | ---: | --- | ---: |"]
         for r in thaw:
-            lines.append(f"| {r['city']} | {r['freeze_thaw_days']} | {r['days']} | {r['skipped']} | {r['latest'] or '-'} |")
+            lines.append(f"| {r['city']} | {r['freeze_thaw_days']} | {r['days']} | {r['skipped']} | {r['latest'] or '-'} | {r['wet_days']} |")
     temps = temperature_records(con)
     if temps:
         lines += ["", "## Warmest and coldest completed days", "",

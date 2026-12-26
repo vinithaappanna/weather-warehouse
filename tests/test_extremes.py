@@ -1310,3 +1310,17 @@ def test_freeze_thaw_days_counts_only_ended_days_that_cross_the_threshold():
     assert row["latest"] == dt.date(2026, 12, 23)
     assert "| Newark | 2 | 4 | 0 | 2026-12-23 |" in dashboard.render_markdown(con, now)
     con.close()
+
+
+def test_freeze_thaw_wet_days_need_at_least_one_mm():
+    now = dt.datetime(2026, 12, 25, 15, 0, tzinfo=dt.timezone.utc)
+    con = warehouse.connect(":memory:")
+    start = dt.datetime(2026, 12, 20, 0, 0)
+    # per day: hourly precipitation for the two hours; totals 1.0, 0.8, and 5.0 on a day that never freezes
+    spec = [(0, (-2.0, 3.0), 0.5), (1, (-2.0, 3.0), 0.4), (2, (2.0, 5.0), 2.5)]
+    warehouse.refresh(con, [{"city": "Newark", "hour": start + dt.timedelta(days=d, hours=h), "ingested_at": start,
+                             "temperature_2m": t, "precipitation": p, "wind_speed_10m": 1.0}
+                            for d, temps, p in spec for h, t in enumerate(temps)])
+    (row,) = extremes.freeze_thaw_days(con, now_utc=now)
+    assert (row["freeze_thaw_days"], row["wet_days"]) == (2, 1)
+    con.close()

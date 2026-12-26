@@ -8,7 +8,7 @@ Model output, not station readings. Rows marked in progress include forecast hou
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chicago | 2026-12-26 | 3.0 | 0.8 | 6.4 | 0.0 | 20.7 | 24 | in progress (includes forecast hours) |
 | New York | 2026-12-26 | 2.3 | -0.4 | 5.6 | 0.0 | 20.1 | 24 | in progress (includes forecast hours) |
-| Newark | 2026-12-26 | 2.08 | -0.4 | 5.9 | 0.0 | 16.4 | 24 | in progress (includes forecast hours) |
+| Newark | 2026-12-26 | 2.07 | -0.4 | 5.9 | 0.0 | 16.4 | 24 | in progress (includes forecast hours) |
 | San Francisco | 2026-12-26 | 11.95 | 8.9 | 15.3 | 25.2 | 29.5 | 24 | in progress (includes forecast hours) |
 | Chicago | 2026-12-25 | -3.35 | -7.2 | 0.9 | 0.0 | 28.7 | 24 | ended |
 | New York | 2026-12-25 | 4.23 | 0.4 | 13.9 | 4.4 | 31.4 | 24 | ended |
@@ -90,10 +90,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-26 07:04:25.146261 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| New York | 2026-12-26 07:04:25.146261 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| Newark | 2026-12-26 07:04:25.146261 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| San Francisco | 2026-12-26 07:04:25.146261 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| Chicago | 2026-12-26 07:04:46.407085 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| New York | 2026-12-26 07:04:46.407085 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| Newark | 2026-12-26 07:04:46.407085 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| San Francisco | 2026-12-26 07:04:46.407085 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -108,14 +108,14 @@ Consecutive completed days below 1 mm of rain. Model output; illustrative, not a
 
 ## Freeze-thaw days
 
-Completed days with a low at or below 0 C and a high above it. Model output; a plain temperature screen that could prompt a look at property or road exposure, not a measure of damage.
+Completed days with a low at or below 0 C and a high above it. Model output; a plain temperature screen that could prompt a look at property or road exposure, not a measure of damage. The last column counts those days with at least 1 mm of precipitation; it does not show whether the wet and the freezing hours overlapped.
 
-| City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest |
-| --- | ---: | ---: | ---: | --- |
-| Chicago | 23 | 47 | 0 | 2026-12-25 |
-| Newark | 6 | 47 | 0 | 2026-12-20 |
-| New York | 4 | 47 | 0 | 2026-12-20 |
-| San Francisco | 0 | 47 | 0 | - |
+| City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest | With 1 mm+ precipitation |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Chicago | 23 | 47 | 0 | 2026-12-25 | 3 |
+| Newark | 6 | 47 | 0 | 2026-12-20 | 0 |
+| New York | 4 | 47 | 0 | 2026-12-20 | 0 |
+| San Francisco | 0 | 47 | 0 | - | 0 |
 
 ## Warmest and coldest completed days
 
