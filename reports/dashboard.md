@@ -1,6 +1,6 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-26 15:03 UTC.
+Generated 2026-12-26 15:04 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
@@ -90,10 +90,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-26 10:03:49.653614 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| New York | 2026-12-26 10:03:49.653614 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| Newark | 2026-12-26 10:03:49.653614 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| San Francisco | 2026-12-26 10:03:49.653614 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| Chicago | 2026-12-26 10:04:54.026355 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| New York | 2026-12-26 10:04:54.026355 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| Newark | 2026-12-26 10:04:54.026355 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| San Francisco | 2026-12-26 10:04:54.026355 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -138,6 +138,17 @@ Mean of stored daily average temperatures for the latest 7 ended local dates vs 
 | New York | 2026-12-19 to 2026-12-25 | 6.74 | 2026-12-12 to 2026-12-18 | 7.81 | -1.08 | 24 |
 | Newark | 2026-12-19 to 2026-12-25 | 6.82 | 2026-12-12 to 2026-12-18 | 7.61 | -0.79 | 24 |
 | San Francisco | 2026-12-19 to 2026-12-25 | 9.12 | 2026-12-12 to 2026-12-18 | 9.58 | -0.45 | 24 |
+
+## Week over week heating degree days (base 18 C)
+
+Same two 7-day windows of ended local dates. A higher total means colder days relative to the illustrative base, a rough proxy for heating need. It is not an energy use or cost figure.
+
+| City | Latest window | Previous window | Change | Min. hours on any date |
+| --- | ---: | ---: | ---: | ---: |
+| Chicago | 111.7 | 124.0 | -12.3 | 24 |
+| New York | 78.8 | 71.3 | +7.5 | 24 |
+| Newark | 78.3 | 72.8 | +5.5 | 24 |
+| San Francisco | 62.1 | 59.0 | +3.1 | 24 |
 
 ## Week over week precipitation
 

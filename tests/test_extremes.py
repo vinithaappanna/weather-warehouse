@@ -250,7 +250,7 @@ def test_week_over_week_temp_windows_and_omission():
     warehouse.refresh(con, rows)
     now = dt.datetime(2026, 11, 10, 12, tzinfo=dt.timezone.utc)   # all days complete
     out = dashboard.week_over_week_temp(con, now_utc=now, days=3)
-    assert out == [{"city": "A", "current_c": 14.0, "previous_c": 10.0, "change_c": 4.0, "min_hours_per_day": 1,
+    assert out == [{"city": "A", "current_c": 14.0, "previous_c": 10.0, "change_c": 4.0, "current_hdd": 12.0, "previous_hdd": 24.0, "min_hours_per_day": 1,
                     "current_dates": ("2026-11-04", "2026-11-06"),
                     "previous_dates": ("2026-11-01", "2026-11-03")}]  # B too short
     assert dashboard.week_over_week_temp(_empty()) == []
@@ -1323,4 +1323,20 @@ def test_freeze_thaw_wet_days_need_at_least_one_mm():
                             for d, temps, p in spec for h, t in enumerate(temps)])
     (row,) = extremes.freeze_thaw_days(con, now_utc=now)
     assert (row["freeze_thaw_days"], row["wet_days"]) == (2, 1)
+    con.close()
+
+
+def test_week_over_week_heating_degree_days_sum_each_window():
+    from weatherwh import dashboard
+
+    now = dt.datetime(2026, 12, 25, 15, 0, tzinfo=dt.timezone.utc)
+    con = warehouse.connect(":memory:")
+    start = dt.datetime(2026, 12, 11, 0, 0)
+    # first 7 days average 16 C (2 per day), last 7 average 8 C (10 per day)
+    warehouse.refresh(con, [{"city": "Newark", "hour": start + dt.timedelta(days=d), "ingested_at": start,
+                             "temperature_2m": 16.0 if d < 7 else 8.0, "precipitation": 0.0, "wind_speed_10m": 1.0}
+                            for d in range(14)])
+    (row,) = dashboard.week_over_week_temp(con, now_utc=now)
+    assert (row["previous_hdd"], row["current_hdd"]) == (14.0, 70.0)
+    assert "| Newark | 70.0 | 14.0 | +56.0 | 1 |" in dashboard.render_markdown(con, now)
     con.close()

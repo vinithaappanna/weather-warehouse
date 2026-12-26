@@ -120,7 +120,8 @@ def temperature_records(con, now_utc: dt.datetime | None = None) -> list[dict]:
     return out
 
 
-def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) -> list[dict]:
+def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7,
+                        base_c: float = 18.0) -> list[dict]:
     """Per city: mean of daily average temperature over the latest `days`
     consecutive ended local dates vs the preceding `days`, and the change.
     Gaps or missing temperatures in the latest two windows cause omission. Model output; compares two short
@@ -149,6 +150,8 @@ def week_over_week_temp(con, now_utc: dt.datetime | None = None, days: int = 7) 
         prev = sum(v for _, v, _ in window[:days]) / days
         out.append({"city": city, "current_c": round(cur, 2), "previous_c": round(prev, 2),
                     "change_c": round(cur - prev, 2),
+                    "current_hdd": round(sum(max(0.0, base_c - v) for _, v, _ in window[-days:]), 1),
+                    "previous_hdd": round(sum(max(0.0, base_c - v) for _, v, _ in window[:days]), 1),
                     "min_hours_per_day": min(h for _, _, h in window),
                     "current_dates": (window[-days][0].isoformat(), window[-1][0].isoformat()),
                     "previous_dates": (window[0][0].isoformat(), window[-days - 1][0].isoformat())})
@@ -614,6 +617,17 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             previous = " to ".join(w["previous_dates"])
             lines.append(f"| {w['city']} | {latest} | {w['current_c']} | {previous} | "
                          f"{w['previous_c']} | {w['change_c']:+.2f} | {w['min_hours_per_day']} |")
+    hdd = week_over_week_temp(con, now_utc=generated_at)
+    if hdd:
+        lines += ["", "## Week over week heating degree days (base 18 C)", "",
+                  "Same two 7-day windows of ended local dates. A higher total means colder days relative to the "
+                  "illustrative base, a rough proxy for heating need. It is not an energy use or cost figure.", "",
+                  "| City | Latest window | Previous window | Change | Min. hours on any date |",
+                  "| --- | ---: | ---: | ---: | ---: |"]
+        for r in hdd:
+            change = round(r["current_hdd"] - r["previous_hdd"], 1) + 0.0
+            lines.append(f"| {r['city']} | {r['current_hdd']} | {r['previous_hdd']} | {change:+} | "
+                         f"{r['min_hours_per_day']} |")
     rain = week_over_week_precip(con, now_utc=generated_at)
     if rain:
         lines += ["", "## Week over week precipitation", "",
