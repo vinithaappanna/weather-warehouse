@@ -536,7 +536,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             heat, cold, heat_dh, cold_dh = (sum(v[i] for _, v in rows_) for i in range(4))
             lines.append(f"| {city} | {len(rows_)} | {rows_[0][0]} | {rows_[-1][0]} | {heat} | {cold} | "
                          f"{round(heat_dh, 1)} | {round(cold_dh, 1)} |")
-    unusual = anomalies.load_and_find(con)[:8]
+    unusual = anomalies.load_and_find(con, now_utc=generated_at)[:8]
     if unusual:
         lines += ["", "## Unusual days", "",
                   "Completed days only: daily average temperature vs the city's other days (|z| >= 2). "
@@ -554,7 +554,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| --- | ---: | ---: | ---: | --- | --- |"]
         for city, total, wet_days, days, first, last in wet:
             lines.append(f"| {city} | {total} | {wet_days} | {days} | {first} | {last} |")
-    lead = daily_leaders(con, now_utc=None)
+    lead = daily_leaders(con, now_utc=generated_at)
     if lead:
         lines += ["", f"## City leaders, {lead['day']} (latest day complete in every city)", "",
                   "Model output, not station readings.", "",
@@ -577,7 +577,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             lines.append(f"| {f['city']} | {f['last_success'] or 'never'} | "
                          f"{age if age is not None else '-'} | {returned} | {failures} | "
                          f"{f['latest_hour'] or '-'} |")
-    streaks = dry_streaks(con)
+    streaks = dry_streaks(con, now_utc=generated_at)
     if streaks:
         lines += ["", "## Dry-day streaks (rain under 1 mm)", "",
                   "Consecutive completed days below 1 mm of rain. Model output; illustrative, not a drought measure.", "",
@@ -595,7 +595,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| --- | ---: | ---: | ---: | --- | ---: |"]
         for r in thaw:
             lines.append(f"| {r['city']} | {r['freeze_thaw_days']} | {r['days']} | {r['skipped']} | {r['latest'] or '-'} | {r['wet_days']} |")
-    temps = temperature_records(con)
+    temps = temperature_records(con, now_utc=generated_at)
     if temps:
         lines += ["", "## Warmest and coldest completed days", "",
                   "By daily average temperature, within the current data window only. Model output, not climate records.", "",
@@ -604,7 +604,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         for t in temps:
             lines.append(f"| {t['city']} | {t['warmest_day']} | {t['warmest_c']} | "
                          f"{t['coldest_day']} | {t['coldest_c']} | {t['days']} |")
-    wow = week_over_week_temp(con)
+    wow = week_over_week_temp(con, now_utc=generated_at)
     if wow:
         lines += ["", "## Week over week temperature", "",
                   "Mean of stored daily average temperatures for the latest 7 ended local dates vs the 7 before. "
@@ -639,7 +639,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             lines.append(f"| {r['city']} | {r['latest_dates'][0]} to {r['latest_dates'][1]} | {r['latest_mm']} | "
                          f"{r['previous_dates'][0]} to {r['previous_dates'][1]} | {r['previous_mm']} | "
                          f"{r['change_mm']:+} | {r['min_hours']} |")
-    dd = degree_days(con)
+    dd = degree_days(con, now_utc=generated_at)
     if dd:
         lines += ["", "## Degree days (base 18 C)", "",
                   "Heating degree days sum how far each completed day's average fell below 18 C; cooling degree days the reverse. "
@@ -647,29 +647,29 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| City | Days | Days with under 24 hourly values | Heating degree days | Cooling degree days |",
                   "| --- | ---: | ---: | ---: | ---: |"]
         # a short day's average can lean warm or cold, so say how many are in the totals
-        short = {c["city"]: c["short_days"] for c in data_coverage(con)}
+        short = {c["city"]: c["short_days"] for c in data_coverage(con, now_utc=generated_at)}
         for d in dd:
             lines.append(f"| {d['city']} | {d['days']} | {short.get(d['city'], 0)} | {d['hdd']} | {d['cdd']} |")
-    wet = wettest_days(con)
+    wet = wettest_days(con, now_utc=generated_at)
     if wet:
         lines += ["", "## Wettest completed days", "", "Model output, current window only.", "",
                   "| City | Day | Precip (mm) |", "| --- | --- | ---: |"]
         for w in wet:
             lines.append(f"| {w['city']} | {w['day']} | {w['precip_mm']} |")
-    windy = windiest_days(con)
+    windy = windiest_days(con, now_utc=generated_at)
     if windy:
         lines += ["", "## Windiest completed days", "", "Maximum hourly wind speed. Model output, current window only.", "",
                   "| City | Day | Max wind (km/h) |", "| --- | --- | ---: |"]
         for w in windy:
             lines.append(f"| {w['city']} | {w['day']} | {w['max_wind_kmh']} |")
-    vol = temperature_volatility(con)
+    vol = temperature_volatility(con, now_utc=generated_at)
     if vol:
         lines += ["", "## Day-to-day temperature volatility", "",
                   "Mean absolute change in daily average temperature between consecutive completed days. Model output, current window only.", "",
                   "| City | Day pairs | Mean change (C) | Largest swing (C) | On |", "| --- | ---: | ---: | ---: | --- |"]
         for v in vol:
             lines.append(f"| {v['city']} | {v['pairs']} | {v['mean_change_c']} | {v['max_change_c']} | {v['max_change_day']} |")
-    frost = frost_days(con)
+    frost = frost_days(con, now_utc=generated_at)
     if frost:
         lines += ["", "## Frost days (minimum at or below 0 C)", "",
                   "Completed days only. Model output, current window only.", "",
@@ -694,14 +694,14 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| City | Day | Change (C) |", "| --- | --- | ---: |"]
         for s in swings:
             lines.append(f"| {s['city']} | {s['day']} | {s['change_c']:+} |")
-    corr = city_temp_correlation(con)
+    corr = city_temp_correlation(con, now_utc=generated_at)
     if corr:
         lines += ["", "## City temperature co-movement", "",
                   "Pearson r of daily mean temperature over shared completed days. Short window, model output: descriptive only, not a climate relationship.", "",
                   "| City A | City B | Shared days | r |", "| --- | --- | ---: | ---: |"]
         for c in corr:
             lines.append(f"| {c['city_a']} | {c['city_b']} | {c['days']} | {c['r']} |")
-    cov = data_coverage(con)
+    cov = data_coverage(con, now_utc=generated_at)
     if cov:
         lines += ["", "## Data coverage", "",
                   "Completed city-local dates only, using model output. Missing dates are gaps between the first and last "
@@ -710,35 +710,35 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| --- | --- | --- | ---: | ---: | ---: | ---: |"]
         for c in cov:
             lines.append(f"| {c['city']} | {c['first_date']} | {c['last_date']} | {c['days']} | {c['missing_days']} | {c['short_days']} | {c['missing_hours']} |")
-    dr = diurnal_range(con)
+    dr = diurnal_range(con, now_utc=generated_at)
     if dr:
         lines += ["", "## Daily temperature range", "",
                   "Maximum minus minimum temperature per completed day. Model output, current window only.", "",
                   "| City | Days | Mean range (C) | Widest (C) | On |", "| --- | ---: | ---: | ---: | --- |"]
         for r in dr:
             lines.append(f"| {r['city']} | {r['days']} | {r['mean_range_c']} | {r['widest_c']} | {r['widest_day']} |")
-    breezy = breezy_days(con)
+    breezy = breezy_days(con, now_utc=generated_at)
     if breezy:
         lines += ["", "## Breezy days (peak wind at or above 25 km/h)", "",
                   "Completed days only. The 25 km/h cut-off is an illustrative choice made after inspecting this sample (30 km/h showed no hits in it), not an established standard or advisory level; zero hits is a valid result. Model output, current window only.", "",
                   "| City | Days | Breezy days | Share | Peak (km/h) | On |", "| --- | ---: | ---: | ---: | ---: | --- |"]
         for b in breezy:
             lines.append(f"| {b['city']} | {b['days']} | {b['breezy_days']} | {b['share']:.1%} | {b['peak_kmh']} | {b['peak_day']} |")
-    slope = temperature_slope(con)
+    slope = temperature_slope(con, now_utc=generated_at)
     if slope:
         lines += ["", "## Temperature drift over the window", "",
                   "Least-squares slope of daily mean temperature over completed days. A short autumn window of model output: descriptive only, mostly seasonal, not a climate trend.", "",
                   "| City | Days | Slope (C/day) | Fitted change (C) |", "| --- | ---: | ---: | ---: |"]
         for r in slope:
             lines.append(f"| {r['city']} | {r['days']} | {r['slope_c_per_day']} | {r['fitted_change_c']} |")
-    wi = wet_day_intensity(con)
+    wi = wet_day_intensity(con, now_utc=generated_at)
     if wi:
         lines += ["", "## Wet-day frequency and intensity", "",
                   "Wet day = 1 mm or more of total rain (illustrative, same cut-off as the dry streaks). Completed days only. Model output, current window only.", "",
                   "| City | Days | Wet days | Share | Mean rain on wet days (mm) |", "| --- | ---: | ---: | ---: | ---: |"]
         for r in wi:
             lines.append(f"| {r['city']} | {r['days']} | {r['wet_days']} | {r['share']:.1%} | {r['mean_wet_mm']} |")
-    ws = wind_summary(con)
+    ws = wind_summary(con, now_utc=generated_at)
     if ws:
         lines += ["", "## Daily peak wind summary", "",
                   "Mean and 90th percentile (nearest rank) of each completed day's peak hourly wind. Model output, current window only.", "",
@@ -747,7 +747,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             lines.append(f"| {r['city']} | {r['days']} | {r['mean_peak_kmh']} | {r['p90_peak_kmh']} |")
     lines += ["", "![Total rain per city](rain_totals.png)", ""]
     lines += ["", "![Daily temperature range by city](temp_range_by_city.png)", ""]
-    severe = extremes.severe_days(con)[:8]
+    severe = extremes.severe_days(con, now_utc=generated_at)[:8]
     lines += ["", "## Severe-weather days", "",
               "![Daily peak wind by city](wind_by_city.png)", "",
               f"Daily rain >= {extremes.HEAVY_RAIN_MM:g} mm or wind >= "

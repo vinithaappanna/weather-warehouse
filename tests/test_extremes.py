@@ -1340,3 +1340,22 @@ def test_week_over_week_heating_degree_days_sum_each_window():
     assert (row["previous_hdd"], row["current_hdd"]) == (14.0, 70.0)
     assert "| Newark | 70.0 | 14.0 | +56.0 | 1 |" in dashboard.render_markdown(con, now)
     con.close()
+
+
+def test_dashboard_uses_one_clock_so_a_past_snapshot_renders_the_same_later():
+    from weatherwh import dashboard
+
+    con = warehouse.connect(":memory:")
+    start = dt.datetime(2026, 11, 1, 0, 0)
+    warehouse.refresh(con, [{"city": "Newark", "hour": start + dt.timedelta(days=d), "ingested_at": start,
+                             "temperature_2m": float(d), "precipitation": 12.0, "wind_speed_10m": 5.0}
+                            for d in range(20)])
+    now = dt.datetime(2026, 11, 15, 15, 0, tzinfo=dt.timezone.utc)   # days from Nov 15 are not ended at this clock
+    md = dashboard.render_markdown(con, now)
+    records = md.split("## Warmest and coldest completed days")[1].split("##")[0]
+    assert "2026-11-14" in records and "2026-11-20" not in records
+    degree = md.split("## Degree days (base 18 C)")[1].split("##")[0]
+    assert "| Newark | 14 |" in degree
+    severe = md.split("## Severe-weather days")[1]
+    assert "| Newark | 2026-11-20 |" in severe and "in progress" in severe
+    con.close()

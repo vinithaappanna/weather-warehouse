@@ -1,6 +1,6 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-26 20:03 UTC.
+Generated 2026-12-26 20:04 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
@@ -90,10 +90,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-26 15:03:45.853905 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| New York | 2026-12-26 15:03:45.853905 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| Newark | 2026-12-26 15:03:45.853905 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
-| San Francisco | 2026-12-26 15:03:45.853905 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| Chicago | 2026-12-26 15:04:58.587545 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| New York | 2026-12-26 15:04:58.587545 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| Newark | 2026-12-26 15:04:58.587545 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
+| San Francisco | 2026-12-26 15:04:58.587545 | 0.0 | 192 | 0 | 2026-12-26 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 

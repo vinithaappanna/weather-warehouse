@@ -14,7 +14,8 @@ HEAVY_RAIN_MM = 10.0
 STRONG_WIND_KMH = 50.0
 
 
-def severe_days(con, rain_mm: float = HEAVY_RAIN_MM, wind_kmh: float = STRONG_WIND_KMH) -> list[dict]:
+def severe_days(con, rain_mm: float = HEAVY_RAIN_MM, wind_kmh: float = STRONG_WIND_KMH,
+                now_utc: dt.datetime | None = None) -> list[dict]:
     """City-days at or over either threshold, newest first, then city."""
     rows = con.execute(
         "SELECT city, day, total_precip_mm, max_wind_kmh FROM mart_daily_city "
@@ -30,7 +31,7 @@ def severe_days(con, rain_mm: float = HEAVY_RAIN_MM, wind_kmh: float = STRONG_WI
             reasons.append("strong wind")
         out.append({"city": city, "day": day, "precip_mm": precip,
                     "max_wind_kmh": wind, "reasons": " + ".join(reasons),
-                    "status": day_status(city, day)})
+                    "status": day_status(city, day, now_utc)})
     return out
 
 
