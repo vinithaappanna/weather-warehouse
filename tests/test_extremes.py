@@ -1359,3 +1359,17 @@ def test_dashboard_uses_one_clock_so_a_past_snapshot_renders_the_same_later():
     severe = md.split("## Severe-weather days")[1]
     assert "| Newark | 2026-11-20 |" in severe and "in progress" in severe
     con.close()
+
+
+def test_rain_trigger_counts_are_inclusive_and_skip_the_day_in_progress():
+    con = warehouse.connect(":memory:")
+    load(con, [("Newark", 0, 10.0, 5.0), ("Newark", 1, 25.0, 5.0), ("Newark", 2, 9.9, 5.0),
+               ("Newark", 3, 80.0, 5.0)])
+    now = dt.datetime(2026, 11, 4, 15, tzinfo=dt.timezone.utc)     # Nov 4 still in progress in Newark
+    out = extremes.rain_trigger_counts(con, now_utc=now)
+    assert out == [{"city": "Newark", "days": 3, "wettest_mm": 25.0, "at_or_above": {10.0: 2, 25.0: 1, 50.0: 0}}]
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| City | Completed days | 10 mm+ | 25 mm+ | 50 mm+ | Wettest day (mm) |" in md
+    assert "| Newark | 3 | 2 | 1 | 0 | 25.0 |" in md and "not contract terms" in md
+    assert extremes.rain_trigger_counts(con, (100.0,), now)[0]["at_or_above"] == {100.0: 0}
+    con.close()

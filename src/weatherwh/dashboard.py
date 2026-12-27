@@ -747,6 +747,19 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             lines.append(f"| {r['city']} | {r['days']} | {r['mean_peak_kmh']} | {r['p90_peak_kmh']} |")
     lines += ["", "![Total rain per city](rain_totals.png)", ""]
     lines += ["", "![Daily temperature range by city](temp_range_by_city.png)", ""]
+    triggers = extremes.rain_trigger_counts(con, now_utc=generated_at)
+    if triggers:
+        levels = list(triggers[0]["at_or_above"])
+        lines += ["", "## Rain trigger levels", "",
+                  "Completed days with a city-local rain total at or above each level. A parametric-insurance "
+                  "style question: how much does the count depend on the level picked? Levels are illustrative, "
+                  "not contract terms. Model output in a short window, so these are not gauge readings, payout "
+                  "events or probabilities.", "",
+                  "| City | Completed days | " + " | ".join(f"{level:g} mm+" for level in levels) + " | Wettest day (mm) |",
+                  "| --- | ---: | " + " | ".join("---:" for _ in levels) + " | ---: |"]
+        for r in triggers:
+            lines.append(f"| {r['city']} | {r['days']} | " + " | ".join(str(r["at_or_above"][level]) for level in levels)
+                         + f" | {r['wettest_mm']} |")
     severe = extremes.severe_days(con, now_utc=generated_at)[:8]
     lines += ["", "## Severe-weather days", "",
               "![Daily peak wind by city](wind_by_city.png)", "",

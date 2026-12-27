@@ -405,6 +405,26 @@ def windy_days(con, threshold_kmh: float = STRONG_WIND_KMH, now_utc: dt.datetime
     return out
 
 
+def rain_trigger_counts(con, triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0),
+                        now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days whose rain total is at or above each trigger
+    level, plus the complete days counted and the wettest total. Shows how the
+    choice of trigger changes the count, as a parametric-insurance style
+    design question would. Levels are illustrative, not contract terms, and a
+    short window of model output says nothing about how often a level is
+    reached in general. In-progress days and days without a total are
+    excluded. Sorted by city."""
+    days = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city "
+                       "WHERE total_precip_mm IS NOT NULL").fetchall()
+    totals: dict[str, list[float]] = {}
+    for city, day, mm in days:
+        if day_status(city, day, now_utc) == "complete":
+            totals.setdefault(city, []).append(mm)
+    return [{"city": city, "days": len(values), "wettest_mm": round(max(values), 1),
+             "at_or_above": {level: sum(v >= level for v in values) for level in triggers_mm}}
+            for city, values in sorted(totals.items())]
+
+
 def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: complete days with at least `wet_mm` of model-output rain, the
     complete days counted and the share. The 1 mm default matches the dry-day
