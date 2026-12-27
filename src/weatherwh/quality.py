@@ -224,9 +224,38 @@ def check_mart_consistency(con, tol: float = 0.01) -> list[str]:
     return issues
 
 
+def check_mart_matches_staging(con, tol: float = 0.01) -> list[str]:
+    """Reconcile mart_daily_city with a fresh rollup of stg_hourly: every staged
+    city-day is in the mart with the same hour count, rain total, min and max
+    temperature and peak wind. Catches a mart left over from older staging rows,
+    which the mart's own range checks cannot see. Mart days from before a
+    city's first staged day are restored history with no hourly rows to compare,
+    so they are not checked."""
+    rows = con.execute(
+        "WITH s AS (SELECT city, CAST(hour AS DATE) AS day, count(*) AS hrs, sum(precipitation_mm) AS rain, "
+        "           min(temperature_c) AS lo, max(temperature_c) AS hi, max(wind_kmh) AS wind "
+        "           FROM stg_hourly GROUP BY 1, 2), "
+        "f AS (SELECT city, min(day) AS first_day FROM s GROUP BY 1), "
+        "j AS (SELECT city, day, s.city IS NULL AS no_staging, m.city IS NULL AS no_mart, m.hours_observed, s.hrs, "
+        "      m.total_precip_mm, s.rain, m.min_temp_c, s.lo, m.max_temp_c, s.hi, m.max_wind_kmh, s.wind "
+        "      FROM mart_daily_city m FULL OUTER JOIN s USING (city, day)) "
+        "SELECT j.* FROM j JOIN f USING (city) WHERE j.day >= f.first_day ORDER BY j.city, j.day").fetchall()
+    issues = []
+    for city, day, no_staging, no_mart, *values in rows:
+        if no_staging or no_mart:
+            issues.append(f"{city} {day}: in the {'mart' if no_staging else 'staging rows'} only")
+            continue
+        for name, mart, staged in zip(("hours", "rain total", "min temp", "max temp", "peak wind"),
+                                      values[::2], values[1::2]):
+            if (mart is None) != (staged is None) or (mart is not None and abs(mart - staged) > tol):
+                issues.append(f"{city} {day}: mart {name} {mart} does not match staged {staged}")
+    return issues
+
+
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
-                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_city_sync, check_full_days, check_temperature_jumps, check_stuck_temperatures, check_mart_consistency):
+                  check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_city_sync, check_full_days, check_temperature_jumps, check_stuck_temperatures, check_mart_consistency,
+                  check_mart_matches_staging):
         issues.extend(check(con))
     return issues

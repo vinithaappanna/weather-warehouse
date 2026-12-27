@@ -1,15 +1,15 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-27 15:04 UTC.
+Generated 2026-12-27 20:07 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-27 | 2.96 | 1.0 | 5.5 | 1.1 | 14.8 | 24 | in progress (includes forecast hours) |
-| New York | 2026-12-27 | 4.4 | 0.8 | 7.8 | 0.4 | 14.6 | 24 | in progress (includes forecast hours) |
-| Newark | 2026-12-27 | 4.18 | 0.5 | 8.0 | 1.1 | 10.2 | 24 | in progress (includes forecast hours) |
-| San Francisco | 2026-12-27 | 10.48 | 7.4 | 12.9 | 0.0 | 12.1 | 24 | in progress (includes forecast hours) |
+| Chicago | 2026-12-27 | 2.94 | 0.7 | 5.8 | 1.1 | 14.3 | 24 | in progress (includes forecast hours) |
+| New York | 2026-12-27 | 4.25 | 0.8 | 8.0 | 0.0 | 15.0 | 24 | in progress (includes forecast hours) |
+| Newark | 2026-12-27 | 3.94 | 0.5 | 8.0 | 0.0 | 13.0 | 24 | in progress (includes forecast hours) |
+| San Francisco | 2026-12-27 | 10.23 | 7.4 | 13.1 | 0.0 | 11.6 | 24 | in progress (includes forecast hours) |
 | Chicago | 2026-12-26 | 2.76 | 0.8 | 5.6 | 0.0 | 20.7 | 24 | ended |
 | New York | 2026-12-26 | 3.21 | -0.4 | 7.4 | 0.0 | 20.1 | 24 | ended |
 | Newark | 2026-12-26 | 3.29 | -0.4 | 8.3 | 0.0 | 16.5 | 24 | ended |
@@ -90,10 +90,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
-| New York | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
-| Newark | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
-| San Francisco | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| Chicago | 2026-12-27 15:07:19.782896 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| New York | 2026-12-27 15:07:19.782896 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| Newark | 2026-12-27 15:07:19.782896 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| San Francisco | 2026-12-27 15:07:19.782896 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 

@@ -422,3 +422,40 @@ def test_dashboard_exposure_skips_the_in_progress_day(con):
     now = dt.datetime(2026, 7, 2, 16, 0, tzinfo=dt.timezone.utc)
     md = dashboard.render_markdown(con, generated_at=now)
     assert "| Newark | 1 | 2026-07-01 | 2026-07-01 | 1 | 0 | 5.0 | 0.0 |" in md
+
+
+def test_mart_matches_staging_flags_a_stale_or_missing_day():
+    import datetime as dt
+
+    from weatherwh import quality, warehouse
+
+    con = warehouse.connect(":memory:")
+    t = dt.datetime(2026, 11, 1)
+    warehouse.refresh(con, [{"city": "Newark", "hour": t + dt.timedelta(hours=h), "ingested_at": t,
+                             "temperature_2m": 10.0 + h, "precipitation": 1.25, "wind_speed_10m": 5.0}
+                            for h in (0, 1, 25)])
+    assert quality.check_mart_matches_staging(con) == []
+    con.execute("UPDATE mart_daily_city SET total_precip_mm = 9.0 WHERE day = DATE '2026-11-01'")
+    con.execute("DELETE FROM mart_daily_city WHERE day = DATE '2026-11-02'")
+    assert quality.check_mart_matches_staging(con) == [
+        "Newark 2026-11-01: mart rain total 9.0 does not match staged 2.5",
+        "Newark 2026-11-02: in the staging rows only"]
+    assert "Newark 2026-11-01: mart rain total 9.0 does not match staged 2.5" in quality.run_all(con)
+    con.close()
+
+
+def test_mart_matches_staging_ignores_restored_history_before_the_first_staged_day():
+    import datetime as dt
+
+    from weatherwh import quality, warehouse
+
+    con = warehouse.connect(":memory:")
+    t = dt.datetime(2026, 11, 5)
+    warehouse.refresh(con, [{"city": "Newark", "hour": t, "ingested_at": t, "temperature_2m": 10.0,
+                             "precipitation": 0.0, "wind_speed_10m": 5.0}])
+    con.execute("INSERT INTO mart_daily_city SELECT * REPLACE (DATE '2026-11-01' AS day) FROM mart_daily_city")
+    assert quality.check_mart_matches_staging(con) == []
+    con.execute("INSERT INTO mart_daily_city SELECT * REPLACE (DATE '2026-11-06' AS day) FROM mart_daily_city "
+                "WHERE day = DATE '2026-11-05'")
+    assert quality.check_mart_matches_staging(con) == ["Newark 2026-11-06: in the mart only"]
+    con.close()
