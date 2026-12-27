@@ -1,15 +1,15 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-27 12:05 UTC.
+Generated 2026-12-27 15:04 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-27 | 2.79 | -0.1 | 6.0 | 0.0 | 16.7 | 24 | in progress (includes forecast hours) |
-| New York | 2026-12-27 | 4.62 | 0.8 | 8.2 | 1.5 | 11.7 | 24 | in progress (includes forecast hours) |
-| Newark | 2026-12-27 | 4.43 | 0.3 | 8.4 | 1.1 | 12.6 | 24 | in progress (includes forecast hours) |
-| San Francisco | 2026-12-27 | 10.33 | 7.4 | 13.0 | 0.0 | 10.4 | 24 | in progress (includes forecast hours) |
+| Chicago | 2026-12-27 | 2.96 | 1.0 | 5.5 | 1.1 | 14.8 | 24 | in progress (includes forecast hours) |
+| New York | 2026-12-27 | 4.4 | 0.8 | 7.8 | 0.4 | 14.6 | 24 | in progress (includes forecast hours) |
+| Newark | 2026-12-27 | 4.18 | 0.5 | 8.0 | 1.1 | 10.2 | 24 | in progress (includes forecast hours) |
+| San Francisco | 2026-12-27 | 10.48 | 7.4 | 12.9 | 0.0 | 12.1 | 24 | in progress (includes forecast hours) |
 | Chicago | 2026-12-26 | 2.76 | 0.8 | 5.6 | 0.0 | 20.7 | 24 | ended |
 | New York | 2026-12-26 | 3.21 | -0.4 | 7.4 | 0.0 | 20.1 | 24 | ended |
 | Newark | 2026-12-26 | 3.29 | -0.4 | 8.3 | 0.0 | 16.5 | 24 | ended |
@@ -90,10 +90,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-27 07:05:23.346333 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
-| New York | 2026-12-27 07:05:23.346333 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
-| Newark | 2026-12-27 07:05:23.346333 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
-| San Francisco | 2026-12-27 07:05:23.346333 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| Chicago | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| New York | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| Newark | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
+| San Francisco | 2026-12-27 10:04:05.560247 | 0.0 | 192 | 0 | 2026-12-27 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -336,6 +336,16 @@ Completed days with a city-local rain total at or above each level. A parametric
 | New York | 48 | 5 | 3 | 1 | 79.2 |
 | Newark | 48 | 6 | 4 | 1 | 67.0 |
 | San Francisco | 48 | 7 | 2 | 0 | 46.4 |
+
+### Same level, nearby places: Newark and New York
+
+48 completed days with a total for both. A day reaching a level in only one place illustrates basis risk: a trigger read at one point can differ from another nearby. These are two model points, not gauges, and a short window.
+
+| Level | Both | Newark only | New York only |
+| ---: | ---: | ---: | ---: |
+| 10 mm+ | 5 | 1 | 0 |
+| 25 mm+ | 3 | 1 | 0 |
+| 50 mm+ | 1 | 0 | 0 |
 
 ## Severe-weather days
 

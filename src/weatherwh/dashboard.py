@@ -760,6 +760,15 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         for r in triggers:
             lines.append(f"| {r['city']} | {r['days']} | " + " | ".join(str(r["at_or_above"][level]) for level in levels)
                          + f" | {r['wettest_mm']} |")
+    pair = extremes.trigger_disagreement(con, now_utc=generated_at)
+    if pair:
+        a, b = pair["city_a"], pair["city_b"]
+        lines += ["", f"### Same level, nearby places: {a} and {b}", "",
+                  f"{pair['days']} completed days with a total for both. A day reaching a level in only one place "
+                  "illustrates basis risk: a trigger read at one point can differ from another nearby. These are two "
+                  "model points, not gauges, and a short window.", "",
+                  f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
+        lines += [f"| {r['level_mm']:g} mm+ | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in pair["levels"]]
     severe = extremes.severe_days(con, now_utc=generated_at)[:8]
     lines += ["", "## Severe-weather days", "",
               "![Daily peak wind by city](wind_by_city.png)", "",

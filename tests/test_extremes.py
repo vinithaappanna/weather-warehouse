@@ -1373,3 +1373,21 @@ def test_rain_trigger_counts_are_inclusive_and_skip_the_day_in_progress():
     assert "| Newark | 3 | 2 | 1 | 0 | 25.0 |" in md and "not contract terms" in md
     assert extremes.rain_trigger_counts(con, (100.0,), now)[0]["at_or_above"] == {100.0: 0}
     con.close()
+
+
+def test_trigger_disagreement_counts_one_sided_days_on_shared_completed_days():
+    con = warehouse.connect(":memory:")
+    load(con, [("Newark", 0, 30.0, 5.0), ("New York", 0, 26.0, 5.0),
+               ("Newark", 1, 25.0, 5.0), ("New York", 1, 24.9, 5.0),
+               ("Newark", 2, 3.0, 5.0), ("New York", 2, 12.0, 5.0),
+               ("Newark", 3, 90.0, 5.0),                                  # no New York total: not compared
+               ("Newark", 5, 90.0, 5.0), ("New York", 5, 1.0, 5.0)])      # still in progress
+    now = dt.datetime(2026, 11, 6, 15, tzinfo=dt.timezone.utc)
+    out = extremes.trigger_disagreement(con, now_utc=now)
+    assert out["days"] == 3
+    assert [(r["level_mm"], r["both"], r["only_a"], r["only_b"]) for r in out["levels"]] == [
+        (10.0, 2, 0, 1), (25.0, 1, 1, 0), (50.0, 0, 0, 0)]
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| 25 mm+ | 1 | 1 | 0 |" in md and "basis risk" in md
+    assert extremes.trigger_disagreement(con, "Newark", "Chicago", now_utc=now) is None
+    con.close()

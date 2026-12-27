@@ -425,6 +425,30 @@ def rain_trigger_counts(con, triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0)
             for city, values in sorted(totals.items())]
 
 
+def trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
+                         triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0),
+                         now_utc: dt.datetime | None = None) -> dict | None:
+    """For two nearby places, on days complete and with a rain total in both:
+    how often each trigger level is reached in both, only in city_a or only in
+    city_b. The one-sided days illustrate basis risk (a trigger read at one
+    point can differ from what happened at another). Model output at two
+    points, not gauge readings. None when the two share no such day."""
+    rows = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city "
+                       "WHERE total_precip_mm IS NOT NULL AND city IN (?, ?)", [city_a, city_b]).fetchall()
+    totals: dict = {}
+    for city, day, mm in rows:
+        if day_status(city, day, now_utc) == "complete":
+            totals.setdefault(day, {})[city] = mm
+    pairs = [(v[city_a], v[city_b]) for v in totals.values() if city_a in v and city_b in v]
+    if not pairs:
+        return None
+    levels = [{"level_mm": level,
+               "both": sum(a >= level and b >= level for a, b in pairs),
+               "only_a": sum(a >= level > b for a, b in pairs),
+               "only_b": sum(b >= level > a for a, b in pairs)} for level in triggers_mm]
+    return {"city_a": city_a, "city_b": city_b, "days": len(pairs), "levels": levels}
+
+
 def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: complete days with at least `wet_mm` of model-output rain, the
     complete days counted and the share. The 1 mm default matches the dry-day
