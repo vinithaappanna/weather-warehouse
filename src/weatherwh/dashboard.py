@@ -769,6 +769,17 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "model points, not gauges, and a short window.", "",
                   f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
         lines += [f"| {r['level_mm']:g} mm+ | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in pair["levels"]]
+    icy = extremes.rain_then_freeze(con, now_utc=generated_at)
+    if icy:
+        lines += ["", "## Wet day followed by a freeze", "",
+                  "Consecutive completed days where the first had at least 1 mm of precipitation and the next had a "
+                  "minimum at or below 0 C. A screen for possible icy mornings, for example before looking at falls or "
+                  "missed appointments. It does not observe ice, and the hourly order and ground conditions are not "
+                  "considered. Model output.", "",
+                  "| City | Day pairs checked | Wet first days | Followed by a freeze | Latest freeze morning |",
+                  "| --- | ---: | ---: | ---: | --- |"]
+        lines += [f"| {r['city']} | {r['pairs']} | {r['wet_first_days']} | {r['then_freeze']} | {r['latest'] or '-'} |"
+                  for r in icy]
     severe = extremes.severe_days(con, now_utc=generated_at)[:8]
     lines += ["", "## Severe-weather days", "",
               "![Daily peak wind by city](wind_by_city.png)", "",

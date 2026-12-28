@@ -1391,3 +1391,20 @@ def test_trigger_disagreement_counts_one_sided_days_on_shared_completed_days():
     assert "| 25 mm+ | 1 | 1 | 0 |" in md and "basis risk" in md
     assert extremes.trigger_disagreement(con, "Newark", "Chicago", now_utc=now) is None
     con.close()
+
+
+def test_rain_then_freeze_needs_consecutive_completed_days():
+    con = warehouse.connect(":memory:")
+    rows = []
+    for offset, temp, rain in [(0, 5.0, 2.0), (1, -1.0, 0.0), (2, 4.0, 3.0), (3, 0.5, 0.5), (4, -2.0, 0.0),
+                               (5, 3.0, 9.0), (7, -5.0, 9.0), (8, -5.0, 0.0)]:
+        rows.append({"city": "Newark", "hour": T0 + dt.timedelta(days=offset), "ingested_at": T0,
+                     "temperature_2m": temp, "precipitation": rain, "wind_speed_10m": 1.0})
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 9, 15, tzinfo=dt.timezone.utc)        # Nov 9 (offset 8) still in progress
+    out = extremes.rain_then_freeze(con, now_utc=now)
+    # pairs 0-1, 1-2, 2-3, 3-4, 4-5: day 5 has no next day (gap), day 7's next is in progress
+    assert out == [{"city": "Newark", "pairs": 5, "wet_first_days": 2, "then_freeze": 1, "latest": dt.date(2026, 11, 2)}]
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| Newark | 5 | 2 | 1 | 2026-11-02 |" in md and "does not observe ice" in md
+    con.close()

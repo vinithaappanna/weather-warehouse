@@ -449,6 +449,30 @@ def trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
     return {"city_a": city_a, "city_b": city_b, "days": len(pairs), "levels": levels}
 
 
+def rain_then_freeze(con, wet_mm: float = 1.0, freeze_c: float = 0.0,
+                     now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: pairs of consecutive calendar days, both complete, and how many
+    had at least `wet_mm` of rain or melt on the first and a minimum at or below
+    `freeze_c` on the next. A screen for possible icy mornings (for example
+    before looking at fall-related visits or missed appointments). It does not
+    observe ice: the order of hours and ground conditions are unknown."""
+    rows = con.execute("SELECT city, day, total_precip_mm, min_temp_c FROM mart_daily_city").fetchall()
+    days = {(c, d): (p, low) for c, d, p, low in rows if day_status(c, d, now_utc) == "complete"}
+    out: dict[str, dict] = {}
+    for (city, day), (rain, _low) in sorted(days.items()):
+        following = days.get((city, day + dt.timedelta(days=1)))
+        if following is None or rain is None or following[1] is None:
+            continue
+        r = out.setdefault(city, {"city": city, "pairs": 0, "wet_first_days": 0, "then_freeze": 0, "latest": None})
+        r["pairs"] += 1
+        if rain >= wet_mm:
+            r["wet_first_days"] += 1
+            if following[1] <= freeze_c:
+                r["then_freeze"] += 1
+                r["latest"] = day + dt.timedelta(days=1)
+    return [out[c] for c in sorted(out)]
+
+
 def wet_day_share(con, wet_mm: float = 1.0, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city: complete days with at least `wet_mm` of model-output rain, the
     complete days counted and the share. The 1 mm default matches the dry-day
