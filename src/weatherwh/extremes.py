@@ -425,6 +425,27 @@ def rain_trigger_counts(con, triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0)
             for city, values in sorted(totals.items())]
 
 
+def rain_near_misses(con, triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0), within_mm: float = 2.0,
+                     now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city and trigger level: complete days that fell short of the level by
+    `within_mm` or less, and days that reached it by less than `within_mm`. Both
+    groups would change sides with a difference of about that size, so they show
+    how sensitive a trigger count is. `within_mm` is an illustrative margin, not
+    a measured error for this data. Sorted by city, then level."""
+    if not within_mm > 0:
+        raise ValueError("within_mm must be positive")
+    days = con.execute("SELECT city, day, total_precip_mm FROM mart_daily_city "
+                       "WHERE total_precip_mm IS NOT NULL").fetchall()
+    totals: dict[str, list[float]] = {}
+    for city, day, mm in days:
+        if day_status(city, day, now_utc) == "complete":
+            totals.setdefault(city, []).append(round(mm, 6))     # summed hours carry float dust
+    return [{"city": city, "level_mm": level,
+             "just_under": sum(level - within_mm <= v < level for v in values),
+             "just_over": sum(level <= v < level + within_mm for v in values)}
+            for city, values in sorted(totals.items()) for level in triggers_mm]
+
+
 def trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
                          triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0),
                          now_utc: dt.datetime | None = None) -> dict | None:

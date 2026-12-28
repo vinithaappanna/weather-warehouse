@@ -33,6 +33,8 @@ reports/dashboard.md + avg_temp_by_city.png
 
 Tracked cities: Newark, New York, Chicago, San Francisco.
 
+The dashboard lists days that fell within 2 mm of a rain trigger level on either side, to show how much a trigger count depends on small differences. The margin is illustrative.
+
 ## Quickstart
 
 ```bash

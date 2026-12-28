@@ -1408,3 +1408,19 @@ def test_rain_then_freeze_needs_consecutive_completed_days():
     md = dashboard.render_markdown(con, generated_at=now)
     assert "| Newark | 5 | 2 | 1 | 2026-11-02 |" in md and "does not observe ice" in md
     con.close()
+
+
+def test_rain_near_misses_splits_days_just_under_and_just_over_a_level():
+    con = warehouse.connect(":memory:")
+    rows = [{"city": "Newark", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": 5.0,
+             "precipitation": mm, "wind_speed_10m": 1.0}
+            for d, mm in enumerate([7.9, 8.0, 9.9, 10.0, 11.9, 12.0, 9.0])]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 7, 15, tzinfo=dt.timezone.utc)        # the last day is still in progress
+    assert extremes.rain_near_misses(con, (10.0,), now_utc=now) == [
+        {"city": "Newark", "level_mm": 10.0, "just_under": 2, "just_over": 2}]
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| Newark | 10 mm | 2 | 2 |" in md and "illustrative" in md
+    with _pytest.raises(ValueError):
+        extremes.rain_near_misses(con, within_mm=0, now_utc=now)
+    con.close()

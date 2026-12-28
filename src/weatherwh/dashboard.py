@@ -760,6 +760,14 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
         for r in triggers:
             lines.append(f"| {r['city']} | {r['days']} | " + " | ".join(str(r["at_or_above"][level]) for level in levels)
                          + f" | {r['wettest_mm']} |")
+    near = [r for r in extremes.rain_near_misses(con, now_utc=generated_at) if r["just_under"] or r["just_over"]]
+    if near:
+        lines += ["", "### Days close to a level", "",
+                  "Completed days within 2 mm of a level. Just under means short by 2 mm or less; just over means "
+                  "at the level or less than 2 mm above. A difference of that size would move the day across. The "
+                  "2 mm margin is illustrative, not a measured error. Cities and levels with none are left out.", "",
+                  "| City | Level | Just under | Just over |", "| --- | ---: | ---: | ---: |"]
+        lines += [f"| {r['city']} | {r['level_mm']:g} mm | {r['just_under']} | {r['just_over']} |" for r in near]
     pair = extremes.trigger_disagreement(con, now_utc=generated_at)
     if pair:
         a, b = pair["city_a"], pair["city_b"]
