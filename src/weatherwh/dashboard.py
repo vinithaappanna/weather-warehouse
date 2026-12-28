@@ -788,6 +788,16 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| --- | ---: | ---: | ---: | --- |"]
         lines += [f"| {r['city']} | {r['pairs']} | {r['wet_first_days']} | {r['then_freeze']} | {r['latest'] or '-'} |"
                   for r in icy]
+    hdd = extremes.hdd_index_windows(con, now_utc=generated_at)
+    if hdd:
+        lines += ["", "## 14-day heating degree day index", "",
+                  "Heating degree days (base 18 C) added over every run of 14 consecutive completed days, the way a "
+                  "weather-derivative style index would be. It shows the range a strike would sit in. Windows overlap, "
+                  "the stored period is short and this is model output, so it is not a climate history or a price.", "",
+                  "| City | Windows | Lowest | Median | Highest | Latest | Latest window ends |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
+        lines += [f"| {r['city']} | {r['windows']} | {r['lowest']} | {r['median']} | {r['highest']} | {r['latest']} | "
+                  f"{r['latest_end']} |" for r in hdd]
     severe = extremes.severe_days(con, now_utc=generated_at)[:8]
     lines += ["", "## Severe-weather days", "",
               "![Daily peak wind by city](wind_by_city.png)", "",

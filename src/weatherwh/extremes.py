@@ -633,6 +633,39 @@ def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -
     return sorted(out, key=lambda r: r["city"])
 
 
+def hdd_index_windows(con, days: int = 14, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: heating degree day totals over every run of `days` consecutive
+    complete days, as a weather-derivative style index would add them up. Gives
+    the lowest, median, highest and latest total. A gap or an in-progress day
+    breaks the run. Windows overlap, so they are far from independent, and a
+    short stored period is not a climate history. Cities without one full
+    window are left out."""
+    if days < 1:
+        raise ValueError("days must be at least 1")
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
+    runs: dict[str, list] = {}
+    totals: dict[str, list] = {}
+    for city, day, temp in rows:
+        run = runs.setdefault(city, [])
+        if temp is None or day_status(city, day, now_utc) != "complete":
+            run.clear()
+            continue
+        if run and day - run[-1][0] != dt.timedelta(days=1):
+            run.clear()
+        run.append((day, max(base_c - temp, 0.0)))
+        if len(run) >= days:
+            totals.setdefault(city, []).append((day, sum(h for _d, h in run[-days:])))
+    out = []
+    for city, values in sorted(totals.items()):
+        ordered = sorted(v for _d, v in values)
+        mid = len(ordered) // 2
+        median = ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+        out.append({"city": city, "windows": len(values), "lowest": round(ordered[0], 1),
+                    "median": round(median, 1), "highest": round(ordered[-1], 1),
+                    "latest": round(values[-1][1], 1), "latest_end": values[-1][0]})
+    return out
+
+
 def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city and calendar month: counts, mean temperature, rain and peak wind.
 

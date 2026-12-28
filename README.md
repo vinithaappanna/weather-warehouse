@@ -35,6 +35,8 @@ Tracked cities: Newark, New York, Chicago, San Francisco.
 
 The dashboard lists days that fell within 2 mm of a rain trigger level on either side, to show how much a trigger count depends on small differences. The margin is illustrative.
 
+It also adds heating degree days over rolling 14-day windows, to show the range a weather-index strike would sit in. This is not a price or a climate history.
+
 ## Quickstart
 
 ```bash

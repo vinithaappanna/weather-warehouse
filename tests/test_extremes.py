@@ -1424,3 +1424,19 @@ def test_rain_near_misses_splits_days_just_under_and_just_over_a_level():
     with _pytest.raises(ValueError):
         extremes.rain_near_misses(con, within_mm=0, now_utc=now)
     con.close()
+
+
+def test_hdd_index_windows_use_only_consecutive_completed_days():
+    con = warehouse.connect(":memory:")
+    rows = [{"city": "Newark", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": t,
+             "precipitation": 0.0, "wind_speed_10m": 1.0}
+            for d, t in [(0, 8.0), (1, 10.0), (2, 20.0), (3, 13.0), (5, 0.0), (6, 17.0), (7, -10.0)]]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 8, 15, tzinfo=dt.timezone.utc)        # offset 7 still in progress
+    (row,) = extremes.hdd_index_windows(con, days=2, now_utc=now)
+    # windows: 10+8, 8+0, 0+5, then a gap, then 18+1
+    assert (row["windows"], row["lowest"], row["median"], row["highest"], row["latest"]) == (4, 5.0, 13.0, 19.0, 19.0)
+    assert extremes.hdd_index_windows(con, days=14, now_utc=now) == []
+    with _pytest.raises(ValueError):
+        extremes.hdd_index_windows(con, days=0, now_utc=now)
+    con.close()
