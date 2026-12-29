@@ -74,6 +74,8 @@ def main() -> int:
                 print("Snapshot and report unchanged: restored mart quality checks failed.")
                 return 1
         con.commit()
+        for gap in quality.check_mart_day_gaps(con):      # a warning: blocking would stop all later updates
+            print(f"QUALITY WARNING: {gap}")
         written = warehouse.export_mart_csv(con, csv_path)
         print(f"exported {written} mart rows to data/mart_daily_city.csv")
 

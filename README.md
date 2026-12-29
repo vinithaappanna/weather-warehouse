@@ -60,6 +60,8 @@ city/hour rows are skipped. The latest dashboard lives at
 chart. Note the source is the Open-Meteo forecast endpoint for all dates:
 past days are the model's `past_days` output, not ground-station observations.
 
+The daily update also warns when a calendar day is missing from a city's stored history, including restored days that have no hourly rows.
+
 ## Why DuckDB
 
 Embedded, zero-ops, and speaks great SQL - the same layered-model pattern

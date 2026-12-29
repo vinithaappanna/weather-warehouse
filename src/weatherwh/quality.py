@@ -252,10 +252,24 @@ def check_mart_matches_staging(con, tol: float = 0.01) -> list[str]:
     return issues
 
 
+def check_mart_day_gaps(con) -> list[str]:
+    """Flag calendar days missing between a city's first and last mart day.
+    Restored history has no hourly rows, so the staging gap checks cannot see a
+    day lost from it, and run-based views (streaks, rolling windows) would break
+    there without saying why. One line per gap. Leading and trailing days are
+    not visible here."""
+    rows = con.execute(
+        "SELECT city, day, next_day FROM (SELECT city, day, lead(day) OVER (PARTITION BY city ORDER BY day) AS next_day "
+        "FROM mart_daily_city) WHERE next_day > day + 1 ORDER BY city, day").fetchall()
+    one = dt.timedelta(days=1)
+    return [f"{city} mart is missing {(after - day).days - 1} day(s), {day + one} to {after - one}"
+            for city, day, after in rows]
+
+
 def run_all(con) -> list[str]:
     issues: list[str] = []
     for check in (check_no_null_temperatures, check_temperature_sane, check_precip_wind_sane,
                   check_no_far_future_hours, check_unique_grain, check_hour_gaps, check_city_sync, check_full_days, check_temperature_jumps, check_stuck_temperatures, check_mart_consistency,
-                  check_mart_matches_staging):
+                  check_mart_matches_staging, check_mart_day_gaps):
         issues.extend(check(con))
     return issues

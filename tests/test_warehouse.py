@@ -459,3 +459,19 @@ def test_mart_matches_staging_ignores_restored_history_before_the_first_staged_d
                 "WHERE day = DATE '2026-11-05'")
     assert quality.check_mart_matches_staging(con) == ["Newark 2026-11-06: in the mart only"]
     con.close()
+
+
+def test_mart_day_gaps_reports_each_missing_run_of_days():
+    import datetime as dt
+
+    from weatherwh import quality, warehouse
+
+    con = warehouse.connect(":memory:")
+    t = dt.datetime(2026, 11, 1)
+    warehouse.refresh(con, [{"city": c, "hour": t + dt.timedelta(days=d), "ingested_at": t, "temperature_2m": 10.0,
+                             "precipitation": 0.0, "wind_speed_10m": 5.0}
+                            for c, days in (("Newark", (0, 1, 3, 7)), ("Chicago", (0, 1, 2))) for d in days])
+    assert quality.check_mart_day_gaps(con) == [
+        "Newark mart is missing 1 day(s), 2026-11-03 to 2026-11-03",
+        "Newark mart is missing 3 day(s), 2026-11-05 to 2026-11-07"]
+    con.close()
