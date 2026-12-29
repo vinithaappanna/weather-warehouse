@@ -777,6 +777,17 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "model points, not gauges, and a short window.", "",
                   f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
         lines += [f"| {r['level_mm']:g} mm+ | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in pair["levels"]]
+    gusty = extremes.wind_trigger_counts(con, now_utc=generated_at)
+    if gusty:
+        levels = list(gusty[0]["at_or_above"])
+        lines += ["", "## Wind trigger levels", "",
+                  "Completed days whose peak hourly wind speed reached each level. Levels are illustrative, not "
+                  "contract terms. This is modelled wind speed in a short window, not measured gusts, payout events "
+                  "or probabilities.", "",
+                  "| City | Completed days | " + " | ".join(f"{level:g} km/h+" for level in levels) + " | Highest peak (km/h) |",
+                  "| --- | ---: | " + " | ".join("---:" for _ in levels) + " | ---: |"]
+        lines += [f"| {r['city']} | {r['days']} | " + " | ".join(str(r["at_or_above"][level]) for level in levels)
+                  + f" | {r['highest_kmh']} |" for r in gusty]
     icy = extremes.rain_then_freeze(con, now_utc=generated_at)
     if icy:
         lines += ["", "## Wet day followed by a freeze", "",

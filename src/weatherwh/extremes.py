@@ -310,6 +310,23 @@ def windiest_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[d
     return done[:n]
 
 
+def wind_trigger_counts(con, triggers_kmh: tuple[float, ...] = (25.0, 35.0, 45.0),
+                        now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days whose peak hourly wind speed is at or above each
+    trigger level, the complete days counted and the highest peak. The wind
+    counterpart of rain_trigger_counts, as a parametric-insurance design
+    question would ask it. Levels are illustrative, not contract terms. Model
+    wind speed, not measured gusts. Sorted by city."""
+    rows = con.execute("SELECT city, day, max_wind_kmh FROM mart_daily_city WHERE max_wind_kmh IS NOT NULL").fetchall()
+    peaks: dict[str, list[float]] = {}
+    for city, day, kmh in rows:
+        if day_status(city, day, now_utc) == "complete":
+            peaks.setdefault(city, []).append(kmh)
+    return [{"city": city, "days": len(v), "highest_kmh": round(max(v), 1),
+             "at_or_above": {level: sum(x >= level for x in v) for level in triggers_kmh}}
+            for city, v in sorted(peaks.items())]
+
+
 def widest_temp_range_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
     """The n complete city-days with the largest spread between the day's
     highest and lowest hourly temperature (C). In-progress days are excluded

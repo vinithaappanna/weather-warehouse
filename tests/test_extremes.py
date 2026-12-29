@@ -1458,3 +1458,16 @@ def test_hdd_index_spread_compares_the_same_consecutive_days_in_both_cities():
     with _pytest.raises(ValueError):
         extremes.hdd_index_spread(con, days=0, now_utc=now)
     con.close()
+
+
+def test_wind_trigger_counts_are_inclusive_and_skip_the_day_in_progress():
+    con = warehouse.connect(":memory:")
+    rows = [{"city": "Newark", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": 5.0,
+             "precipitation": 0.0, "wind_speed_10m": w} for d, w in enumerate([24.9, 25.0, 45.0, 90.0])]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 4, 15, tzinfo=dt.timezone.utc)        # the fourth day is still in progress
+    assert extremes.wind_trigger_counts(con, now_utc=now) == [
+        {"city": "Newark", "days": 3, "highest_kmh": 45.0, "at_or_above": {25.0: 2, 35.0: 1, 45.0: 1}}]
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| Newark | 3 | 2 | 1 | 1 | 45.0 |" in md and "not measured gusts" in md
+    con.close()
