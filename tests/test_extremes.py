@@ -1440,3 +1440,21 @@ def test_hdd_index_windows_use_only_consecutive_completed_days():
     with _pytest.raises(ValueError):
         extremes.hdd_index_windows(con, days=0, now_utc=now)
     con.close()
+
+
+def test_hdd_index_spread_compares_the_same_consecutive_days_in_both_cities():
+    con = warehouse.connect(":memory:")
+    temps = {"Newark": [8.0, 10.0, 12.0, 5.0, 4.0], "New York": [9.0, 12.0, 11.0, None, 6.0]}
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": t,
+             "precipitation": 0.0, "wind_speed_10m": 1.0}
+            for c, values in temps.items() for d, t in enumerate(values) if t is not None]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 20, 15, tzinfo=dt.timezone.utc)
+    out = extremes.hdd_index_spread(con, days=2, now_utc=now)
+    # shared days 0,1,2,4: windows (0,1) = 1+2, (1,2) = 2-1; (2,4) spans a gap
+    assert (out["windows"], out["mean"], out["lowest"], out["highest"], out["latest"]) == (2, 2.0, 1.0, 3.0, 1.0)
+    assert out["latest_end"] == dt.date(2026, 11, 3)
+    assert extremes.hdd_index_spread(con, days=4, now_utc=now) is None
+    with _pytest.raises(ValueError):
+        extremes.hdd_index_spread(con, days=0, now_utc=now)
+    con.close()

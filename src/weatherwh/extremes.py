@@ -666,6 +666,36 @@ def hdd_index_windows(con, days: int = 14, base_c: float = 18.0, now_utc: dt.dat
     return out
 
 
+def hdd_index_spread(con, city_a: str = "Newark", city_b: str = "New York", days: int = 14,
+                     base_c: float = 18.0, now_utc: dt.datetime | None = None) -> dict | None:
+    """Difference (city_a minus city_b) between the two cities' heating degree
+    day totals over the same runs of `days` consecutive days that are complete
+    with a temperature in both. It shows how far an index read at one point can
+    sit from a nearby one (location basis). Windows overlap and are model
+    output, not station readings. None when no window is shared."""
+    if days < 1:
+        raise ValueError("days must be at least 1")
+    rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city "
+                       "WHERE avg_temp_c IS NOT NULL AND city IN (?, ?)", [city_a, city_b]).fetchall()
+    by_day: dict = {}
+    for city, day, temp in rows:
+        if day_status(city, day, now_utc) == "complete":
+            by_day.setdefault(day, {})[city] = max(base_c - temp, 0.0)
+    shared = sorted(d for d, v in by_day.items() if city_a in v and city_b in v)
+    gaps = []
+    for i in range(days - 1, len(shared)):
+        window = shared[i - days + 1:i + 1]
+        if (window[-1] - window[0]).days != days - 1:
+            continue
+        gaps.append((window[-1], sum(by_day[d][city_a] - by_day[d][city_b] for d in window)))
+    if not gaps:
+        return None
+    values = [g for _d, g in gaps]
+    return {"city_a": city_a, "city_b": city_b, "days": days, "windows": len(gaps),
+            "mean": round(sum(values) / len(values), 1), "lowest": round(min(values), 1),
+            "highest": round(max(values), 1), "latest": round(values[-1], 1), "latest_end": gaps[-1][0]}
+
+
 def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city and calendar month: counts, mean temperature, rain and peak wind.
 

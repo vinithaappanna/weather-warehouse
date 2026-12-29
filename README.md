@@ -37,6 +37,8 @@ The dashboard lists days that fell within 2 mm of a rain trigger level on either
 
 It also adds heating degree days over rolling 14-day windows, to show the range a weather-index strike would sit in. This is not a price or a climate history.
 
+The same index is compared between Newark and New York on shared days, to show the location basis between two nearby points.
+
 ## Quickstart
 
 ```bash

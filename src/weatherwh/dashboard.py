@@ -798,6 +798,16 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
         lines += [f"| {r['city']} | {r['windows']} | {r['lowest']} | {r['median']} | {r['highest']} | {r['latest']} | "
                   f"{r['latest_end']} |" for r in hdd]
+    spread = extremes.hdd_index_spread(con, now_utc=generated_at)
+    if spread:
+        lines += ["", f"### Same index, nearby places: {spread['city_a']} minus {spread['city_b']}", "",
+                  f"Difference in the {spread['days']}-day heating degree day total over {spread['windows']} shared "
+                  "windows. A contract settled on one point leaves this gap for someone at the other. Overlapping "
+                  "windows of model output, not station readings.", "",
+                  "| Mean difference | Lowest | Highest | Latest | Latest window ends |",
+                  "| ---: | ---: | ---: | ---: | --- |",
+                  f"| {spread['mean']} | {spread['lowest']} | {spread['highest']} | {spread['latest']} | "
+                  f"{spread['latest_end']} |"]
     severe = extremes.severe_days(con, now_utc=generated_at)[:8]
     lines += ["", "## Severe-weather days", "",
               "![Daily peak wind by city](wind_by_city.png)", "",
