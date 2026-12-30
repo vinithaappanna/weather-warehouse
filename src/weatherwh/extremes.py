@@ -486,6 +486,30 @@ def rain_near_misses(con, triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0), w
             for city, values in sorted(totals.items()) for level in triggers_mm]
 
 
+def freeze_trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
+                                triggers_c: tuple[float, ...] = (0.0, -5.0, -10.0),
+                                now_utc: dt.datetime | None = None) -> dict | None:
+    """For two nearby places, on days complete and with a minimum temperature in
+    both: how often each cold level (minimum at or below it) is reached in both,
+    only in city_a or only in city_b. The cold counterpart of
+    trigger_disagreement. Model temperature at two points, not station readings.
+    None when the two share no such day."""
+    rows = con.execute("SELECT city, day, min_temp_c FROM mart_daily_city "
+                       "WHERE min_temp_c IS NOT NULL AND city IN (?, ?)", [city_a, city_b]).fetchall()
+    lows: dict = {}
+    for city, day, c in rows:
+        if day_status(city, day, now_utc) == "complete":
+            lows.setdefault(day, {})[city] = c
+    pairs = [(v[city_a], v[city_b]) for v in lows.values() if city_a in v and city_b in v]
+    if not pairs:
+        return None
+    return {"city_a": city_a, "city_b": city_b, "days": len(pairs),
+            "levels": [{"level_c": level,
+                        "both": sum(a <= level and b <= level for a, b in pairs),
+                        "only_a": sum(a <= level < b for a, b in pairs),
+                        "only_b": sum(b <= level < a for a, b in pairs)} for level in triggers_c]}
+
+
 def trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
                          triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0),
                          now_utc: dt.datetime | None = None) -> dict | None:

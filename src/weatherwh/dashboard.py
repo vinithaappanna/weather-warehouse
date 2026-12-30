@@ -818,6 +818,15 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "illustrates basis risk. Modelled wind at two points, not measured gusts.", "",
                   f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
         lines += [f"| {r['level_kmh']:g} km/h+ | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in wind_pair["levels"]]
+    cold_pair = extremes.freeze_trigger_disagreement(con, now_utc=generated_at)
+    if cold_pair:
+        a, b = cold_pair["city_a"], cold_pair["city_b"]
+        lines += ["", f"## Same cold level, nearby places: {a} and {b}", "",
+                  f"{cold_pair['days']} completed days with a minimum for both. A level counts when the day's minimum "
+                  "is at or below it. A day reaching it in only one place illustrates basis risk. Levels are "
+                  "illustrative, not contract terms. Modelled temperature at two points, not station readings.", "",
+                  f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
+        lines += [f"| {r['level_c']:g} C or colder | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in cold_pair["levels"]]
     icy = extremes.rain_then_freeze(con, now_utc=generated_at)
     if icy:
         lines += ["", "## Wet day followed by a freeze", "",

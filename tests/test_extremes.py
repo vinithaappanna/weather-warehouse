@@ -1503,3 +1503,19 @@ def test_wind_trigger_disagreement_counts_one_sided_days():
     assert "Same wind level" in dashboard.render_markdown(con, generated_at=now)
     assert extremes.wind_trigger_disagreement(con, "Newark", "Chicago", now_utc=now) is None
     con.close()
+
+
+def test_freeze_trigger_disagreement_is_inclusive_and_counts_one_sided_days():
+    con = warehouse.connect(":memory:")
+    lows = {"Newark": [0.0, -6.0, 2.0, -20.0], "New York": [0.5, -5.0, -0.1, -20.0]}
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": t,
+             "precipitation": 0.0, "wind_speed_10m": 1.0} for c, values in lows.items() for d, t in enumerate(values)]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 4, 15, tzinfo=dt.timezone.utc)        # the fourth day is still in progress
+    out = extremes.freeze_trigger_disagreement(con, now_utc=now)
+    assert out["days"] == 3
+    assert [(r["level_c"], r["both"], r["only_a"], r["only_b"]) for r in out["levels"]] == [
+        (0.0, 1, 1, 1), (-5.0, 1, 0, 0), (-10.0, 0, 0, 0)]
+    assert "Same cold level" in dashboard.render_markdown(con, generated_at=now)
+    assert extremes.freeze_trigger_disagreement(con, "Newark", "Chicago", now_utc=now) is None
+    con.close()
