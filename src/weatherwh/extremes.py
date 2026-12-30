@@ -650,13 +650,11 @@ def degree_days(con, base_c: float = 18.0, now_utc: dt.datetime | None = None) -
     return sorted(out, key=lambda r: r["city"])
 
 
-def hdd_index_windows(con, days: int = 14, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
-    """Per city: heating degree day totals over every run of `days` consecutive
-    complete days, as a weather-derivative style index would add them up. Gives
-    the lowest, median, highest and latest total. A gap or an in-progress day
-    breaks the run. Windows overlap, so they are far from independent, and a
-    short stored period is not a climate history. Cities without one full
-    window are left out."""
+def hdd_index_series(con, days: int = 14, base_c: float = 18.0,
+                     now_utc: dt.datetime | None = None) -> dict[str, list[tuple[dt.date, float]]]:
+    """Per city: (window end date, heating degree day total) for every run of
+    `days` consecutive complete days, in date order. A gap or an in-progress day
+    breaks the run."""
     if days < 1:
         raise ValueError("days must be at least 1")
     rows = con.execute("SELECT city, day, avg_temp_c FROM mart_daily_city ORDER BY city, day").fetchall()
@@ -672,6 +670,17 @@ def hdd_index_windows(con, days: int = 14, base_c: float = 18.0, now_utc: dt.dat
         run.append((day, max(base_c - temp, 0.0)))
         if len(run) >= days:
             totals.setdefault(city, []).append((day, sum(h for _d, h in run[-days:])))
+    return {city: totals[city] for city in sorted(totals)}
+
+
+def hdd_index_windows(con, days: int = 14, base_c: float = 18.0, now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: heating degree day totals over every run of `days` consecutive
+    complete days, as a weather-derivative style index would add them up. Gives
+    the lowest, median, highest and latest total. A gap or an in-progress day
+    breaks the run. Windows overlap, so they are far from independent, and a
+    short stored period is not a climate history. Cities without one full
+    window are left out."""
+    totals = hdd_index_series(con, days, base_c, now_utc)
     out = []
     for city, values in sorted(totals.items()):
         ordered = sorted(v for _d, v in values)

@@ -1471,3 +1471,19 @@ def test_wind_trigger_counts_are_inclusive_and_skip_the_day_in_progress():
     md = dashboard.render_markdown(con, generated_at=now)
     assert "| Newark | 3 | 2 | 1 | 1 | 45.0 |" in md and "not measured gusts" in md
     con.close()
+
+
+def test_hdd_index_series_matches_windows_and_chart_writes(tmp_path):
+    con = warehouse.connect(":memory:")
+    now = dt.datetime(2026, 11, 20, 15, tzinfo=dt.timezone.utc)
+    rows = [{"city": "Newark", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": 18.0 - d,
+             "precipitation": 0.0, "wind_speed_10m": 1.0} for d in range(5)]
+    warehouse.refresh(con, rows)
+    series = extremes.hdd_index_series(con, days=2, now_utc=now)
+    assert [v for _d, v in series["Newark"]] == [1.0, 3.0, 5.0, 7.0]
+    (row,) = extremes.hdd_index_windows(con, days=2, now_utc=now)
+    assert (row["windows"], row["lowest"], row["highest"], row["latest"]) == (4, 1.0, 7.0, 7.0)
+    assert not dashboard.plot_hdd_index(con, tmp_path / "none.png", days=14, now_utc=now)     # no full window
+    assert dashboard.plot_hdd_index(con, tmp_path / "hdd.png", days=2, now_utc=now)
+    assert (tmp_path / "hdd.png").stat().st_size > 1000
+    con.close()

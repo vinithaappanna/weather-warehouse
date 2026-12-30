@@ -464,6 +464,28 @@ def wind_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     return out
 
 
+def plot_hdd_index(con, path, days: int = 14, now_utc: dt.datetime | None = None) -> bool:
+    """Line per city of the rolling heating degree day total by window end date.
+    Neighboring points share most of their days. Model output."""
+    series = extremes.hdd_index_series(con, days=days, now_utc=now_utc)
+    if not series:
+        return False
+    fig, ax = plt.subplots(figsize=(9, 4.4))
+    styles = ["-", "--", "-.", ":"]
+    for i, (city, values) in enumerate(series.items()):
+        ax.plot([d for d, _v in values], [v for _d, v in values], styles[i % len(styles)], label=city)
+    ax.set_title(f"{days}-day heating degree day total, base 18 C (model output, overlapping windows)", fontsize=11)
+    ax.set_xlabel("Window end date")
+    ax.set_ylabel("Degree days")
+    ax.set_ylim(bottom=0)
+    ax.legend(fontsize=9)
+    fig.autofmt_xdate()
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return True
+
+
 def plot_rain_totals(con, out_path, now_utc: dt.datetime | None = None, wet_days: bool = True) -> bool:
     """Total rain per city over completed days only (in-progress days include
     forecast hours and would skew totals). Bars annotated with the number of
@@ -805,6 +827,7 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "Heating degree days (base 18 C) added over every run of 14 consecutive completed days, the way a "
                   "weather-derivative style index would be. It shows the range a strike would sit in. Windows overlap, "
                   "the stored period is short and this is model output, so it is not a climate history or a price.", "",
+                  "![14-day heating degree day total by city](hdd_index.png)", "",
                   "| City | Windows | Lowest | Median | Highest | Latest | Latest window ends |",
                   "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
         lines += [f"| {r['city']} | {r['windows']} | {r['lowest']} | {r['median']} | {r['highest']} | {r['latest']} | "
