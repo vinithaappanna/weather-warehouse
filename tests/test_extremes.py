@@ -1487,3 +1487,19 @@ def test_hdd_index_series_matches_windows_and_chart_writes(tmp_path):
     assert dashboard.plot_hdd_index(con, tmp_path / "hdd.png", days=2, now_utc=now)
     assert (tmp_path / "hdd.png").stat().st_size > 1000
     con.close()
+
+
+def test_wind_trigger_disagreement_counts_one_sided_days():
+    con = warehouse.connect(":memory:")
+    winds = {"Newark": [30.0, 40.0, 10.0], "New York": [30.0, 20.0, 36.0]}
+    rows = [{"city": c, "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": 5.0,
+             "precipitation": 0.0, "wind_speed_10m": w} for c, values in winds.items() for d, w in enumerate(values)]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 20, 15, tzinfo=dt.timezone.utc)
+    out = extremes.wind_trigger_disagreement(con, now_utc=now)
+    assert out["days"] == 3
+    assert [(r["level_kmh"], r["both"], r["only_a"], r["only_b"]) for r in out["levels"]] == [
+        (25.0, 1, 1, 1), (35.0, 0, 1, 1), (45.0, 0, 0, 0)]
+    assert "Same wind level" in dashboard.render_markdown(con, generated_at=now)
+    assert extremes.wind_trigger_disagreement(con, "Newark", "Chicago", now_utc=now) is None
+    con.close()

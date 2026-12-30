@@ -1,15 +1,15 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-30 12:03 UTC.
+Generated 2026-12-30 15:06 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-30 | -0.28 | -2.1 | 2.4 | 0.0 | 10.2 | 24 | in progress (includes forecast hours) |
-| New York | 2026-12-30 | 2.19 | -0.2 | 5.6 | 4.0 | 19.5 | 24 | in progress (includes forecast hours) |
-| Newark | 2026-12-30 | 2.32 | 0.0 | 5.7 | 4.3 | 17.9 | 24 | in progress (includes forecast hours) |
-| San Francisco | 2026-12-30 | 11.15 | 8.7 | 13.5 | 10.9 | 30.3 | 24 | in progress (includes forecast hours) |
+| Chicago | 2026-12-30 | -0.3 | -1.6 | 1.5 | 0.0 | 11.3 | 24 | in progress (includes forecast hours) |
+| New York | 2026-12-30 | 2.18 | -0.2 | 5.3 | 4.0 | 18.6 | 24 | in progress (includes forecast hours) |
+| Newark | 2026-12-30 | 2.32 | 0.0 | 5.5 | 4.3 | 19.0 | 24 | in progress (includes forecast hours) |
+| San Francisco | 2026-12-30 | 11.7 | 9.3 | 13.6 | 13.5 | 29.3 | 24 | in progress (includes forecast hours) |
 | Chicago | 2026-12-29 | 1.52 | -0.5 | 4.9 | 0.0 | 15.8 | 24 | ended |
 | New York | 2026-12-29 | 5.02 | 3.7 | 6.8 | 0.4 | 23.5 | 24 | ended |
 | Newark | 2026-12-29 | 5.3 | 3.6 | 7.2 | 0.8 | 24.6 | 24 | ended |
@@ -91,10 +91,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-30 07:03:26.785401 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
-| New York | 2026-12-30 07:03:26.785401 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
-| Newark | 2026-12-30 07:03:26.785401 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
-| San Francisco | 2026-12-30 07:03:26.785401 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
+| Chicago | 2026-12-30 10:06:29.208176 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
+| New York | 2026-12-30 10:06:29.208176 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
+| Newark | 2026-12-30 10:06:29.208176 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
+| San Francisco | 2026-12-30 10:06:29.208176 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -372,6 +372,16 @@ Completed days whose peak hourly wind speed reached each level. Levels are illus
 | Newark | 51 | 12 | 3 | 0 | 40.0 |
 | San Francisco | 51 | 2 | 0 | 0 | 33.8 |
 
+### Same wind level, nearby places: Newark and New York
+
+51 completed days with a peak for both. A day reaching a level in only one place illustrates basis risk. Modelled wind at two points, not measured gusts.
+
+| Level | Both | Newark only | New York only |
+| ---: | ---: | ---: | ---: |
+| 25 km/h+ | 11 | 1 | 2 |
+| 35 km/h+ | 3 | 0 | 2 |
+| 45 km/h+ | 0 | 0 | 0 |
+
 ## Wet day followed by a freeze
 
 Consecutive completed days where the first had at least 1 mm of precipitation and the next had a minimum at or below 0 C. A screen for possible icy mornings, for example before looking at falls or missed appointments. It does not observe ice, and the hourly order and ground conditions are not considered. Model output.
@@ -412,7 +422,7 @@ Daily rain >= 10 mm or wind >= 50 km/h. Illustrative thresholds, not official we
 
 | city | day | precip mm | max wind km/h | why | day status |
 | --- | --- | ---: | ---: | --- | --- |
-| San Francisco | 2026-12-30 | 10.9 | 30.3 | heavy rain | in progress (includes forecast hours) |
+| San Francisco | 2026-12-30 | 13.5 | 29.3 | heavy rain | in progress (includes forecast hours) |
 | San Francisco | 2026-12-29 | 25.5 | 33.8 | heavy rain | complete |
 | New York | 2026-12-28 | 35.2 | 36.2 | heavy rain | complete |
 | Newark | 2026-12-28 | 38.6 | 36.5 | heavy rain | complete |

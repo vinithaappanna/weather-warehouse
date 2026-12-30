@@ -810,6 +810,14 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "| --- | ---: | " + " | ".join("---:" for _ in levels) + " | ---: |"]
         lines += [f"| {r['city']} | {r['days']} | " + " | ".join(str(r["at_or_above"][level]) for level in levels)
                   + f" | {r['highest_kmh']} |" for r in gusty]
+    wind_pair = extremes.wind_trigger_disagreement(con, now_utc=generated_at)
+    if wind_pair:
+        a, b = wind_pair["city_a"], wind_pair["city_b"]
+        lines += ["", f"### Same wind level, nearby places: {a} and {b}", "",
+                  f"{wind_pair['days']} completed days with a peak for both. A day reaching a level in only one place "
+                  "illustrates basis risk. Modelled wind at two points, not measured gusts.", "",
+                  f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
+        lines += [f"| {r['level_kmh']:g} km/h+ | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in wind_pair["levels"]]
     icy = extremes.rain_then_freeze(con, now_utc=generated_at)
     if icy:
         lines += ["", "## Wet day followed by a freeze", "",

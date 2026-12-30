@@ -327,6 +327,29 @@ def wind_trigger_counts(con, triggers_kmh: tuple[float, ...] = (25.0, 35.0, 45.0
             for city, v in sorted(peaks.items())]
 
 
+def wind_trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
+                              triggers_kmh: tuple[float, ...] = (25.0, 35.0, 45.0),
+                              now_utc: dt.datetime | None = None) -> dict | None:
+    """For two nearby places, on days complete and with a peak wind in both: how
+    often each wind level is reached in both, only in city_a or only in city_b.
+    The wind counterpart of trigger_disagreement. Model wind at two points, not
+    measured gusts. None when the two share no such day."""
+    rows = con.execute("SELECT city, day, max_wind_kmh FROM mart_daily_city "
+                       "WHERE max_wind_kmh IS NOT NULL AND city IN (?, ?)", [city_a, city_b]).fetchall()
+    peaks: dict = {}
+    for city, day, kmh in rows:
+        if day_status(city, day, now_utc) == "complete":
+            peaks.setdefault(day, {})[city] = kmh
+    pairs = [(v[city_a], v[city_b]) for v in peaks.values() if city_a in v and city_b in v]
+    if not pairs:
+        return None
+    return {"city_a": city_a, "city_b": city_b, "days": len(pairs),
+            "levels": [{"level_kmh": level,
+                        "both": sum(a >= level and b >= level for a, b in pairs),
+                        "only_a": sum(a >= level > b for a, b in pairs),
+                        "only_b": sum(b >= level > a for a, b in pairs)} for level in triggers_kmh]}
+
+
 def widest_temp_range_days(con, n: int = 5, now_utc: dt.datetime | None = None) -> list[dict]:
     """The n complete city-days with the largest spread between the day's
     highest and lowest hourly temperature (C). In-progress days are excluded

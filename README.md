@@ -62,7 +62,7 @@ past days are the model's `past_days` output, not ground-station observations.
 
 The daily update also warns when a calendar day is missing from a city's stored history, including restored days that have no hourly rows.
 
-The dashboard counts days reaching illustrative wind levels as well as rain levels.
+The dashboard counts days reaching illustrative wind levels as well as rain levels. It compares the wind levels between Newark and New York to show basis risk.
 
 ## Why DuckDB
 
