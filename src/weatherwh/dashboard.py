@@ -831,6 +831,17 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
                   "illustrates basis risk. Modelled wind at two points, not measured gusts.", "",
                   f"| Level | Both | {a} only | {b} only |", "| ---: | ---: | ---: | ---: |"]
         lines += [f"| {r['level_kmh']:g} km/h+ | {r['both']} | {r['only_a']} | {r['only_b']} |" for r in wind_pair["levels"]]
+    cold = extremes.freeze_trigger_counts(con, now_utc=generated_at)
+    if cold:
+        levels = list(cold[0]["at_or_below"])
+        lines += ["", "## Cold trigger levels", "",
+                  "Completed days whose minimum temperature was at or below each level. Levels are illustrative, not "
+                  "contract terms. Modelled temperature in a short window, not station readings, payout events or "
+                  "probabilities.", "",
+                  "| City | Completed days | " + " | ".join(f"{level:g} C or colder" for level in levels) + " | Lowest minimum (C) |",
+                  "| --- | ---: | " + " | ".join("---:" for _ in levels) + " | ---: |"]
+        lines += [f"| {r['city']} | {r['days']} | " + " | ".join(str(r["at_or_below"][level]) for level in levels)
+                  + f" | {r['lowest_c']} |" for r in cold]
     cold_pair = extremes.freeze_trigger_disagreement(con, now_utc=generated_at)
     if cold_pair:
         a, b = cold_pair["city_a"], cold_pair["city_b"]

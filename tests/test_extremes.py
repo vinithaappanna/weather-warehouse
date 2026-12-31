@@ -1533,3 +1533,16 @@ def test_dashboard_month_summary_shows_two_months_and_marks_partial_across_new_y
     assert "| Newark | 2027-01 (partial) | 2/31 | 2 | 2 | 5 |" in section
     assert "2026-11" not in section
     con.close()
+
+
+def test_freeze_trigger_counts_are_inclusive_and_skip_the_day_in_progress():
+    con = warehouse.connect(":memory:")
+    rows = [{"city": "Newark", "hour": T0 + dt.timedelta(days=d), "ingested_at": T0, "temperature_2m": t,
+             "precipitation": 0.0, "wind_speed_10m": 1.0} for d, t in enumerate([0.1, 0.0, -5.0, -30.0])]
+    warehouse.refresh(con, rows)
+    now = dt.datetime(2026, 11, 4, 15, tzinfo=dt.timezone.utc)        # the fourth day is still in progress
+    assert extremes.freeze_trigger_counts(con, now_utc=now) == [
+        {"city": "Newark", "days": 3, "lowest_c": -5.0, "at_or_below": {0.0: 2, -5.0: 1, -10.0: 0}}]
+    md = dashboard.render_markdown(con, generated_at=now)
+    assert "| Newark | 3 | 2 | 1 | 0 | -5.0 |" in md
+    con.close()

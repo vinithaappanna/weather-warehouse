@@ -486,6 +486,22 @@ def rain_near_misses(con, triggers_mm: tuple[float, ...] = (10.0, 25.0, 50.0), w
             for city, values in sorted(totals.items()) for level in triggers_mm]
 
 
+def freeze_trigger_counts(con, triggers_c: tuple[float, ...] = (0.0, -5.0, -10.0),
+                          now_utc: dt.datetime | None = None) -> list[dict]:
+    """Per city: complete days whose minimum temperature is at or below each
+    cold level, the complete days counted and the lowest minimum. The cold
+    counterpart of wind_trigger_counts. Levels are illustrative, not contract
+    terms. Model temperature, not station readings. Sorted by city."""
+    rows = con.execute("SELECT city, day, min_temp_c FROM mart_daily_city WHERE min_temp_c IS NOT NULL").fetchall()
+    lows: dict[str, list[float]] = {}
+    for city, day, c in rows:
+        if day_status(city, day, now_utc) == "complete":
+            lows.setdefault(city, []).append(c)
+    return [{"city": city, "days": len(v), "lowest_c": round(min(v), 1),
+             "at_or_below": {level: sum(x <= level for x in v) for level in triggers_c}}
+            for city, v in sorted(lows.items())]
+
+
 def freeze_trigger_disagreement(con, city_a: str = "Newark", city_b: str = "New York",
                                 triggers_c: tuple[float, ...] = (0.0, -5.0, -10.0),
                                 now_utc: dt.datetime | None = None) -> dict | None:

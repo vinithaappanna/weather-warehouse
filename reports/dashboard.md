@@ -1,15 +1,15 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-31 12:03 UTC.
+Generated 2026-12-31 15:06 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-31 | -0.16 | -2.0 | 3.5 | 0.0 | 16.8 | 24 | in progress (includes forecast hours) |
-| New York | 2026-12-31 | 1.64 | -0.9 | 6.2 | 0.0 | 10.1 | 24 | in progress (includes forecast hours) |
-| Newark | 2026-12-31 | 2.07 | -0.6 | 6.8 | 0.0 | 9.0 | 24 | in progress (includes forecast hours) |
-| San Francisco | 2026-12-31 | 10.55 | 8.7 | 12.8 | 20.2 | 18.5 | 24 | in progress (includes forecast hours) |
+| Chicago | 2026-12-31 | 0.37 | -1.8 | 4.6 | 0.0 | 18.3 | 24 | in progress (includes forecast hours) |
+| New York | 2026-12-31 | 1.7 | -0.9 | 6.2 | 0.0 | 10.2 | 24 | in progress (includes forecast hours) |
+| Newark | 2026-12-31 | 2.07 | -0.6 | 6.9 | 0.0 | 11.3 | 24 | in progress (includes forecast hours) |
+| San Francisco | 2026-12-31 | 10.93 | 9.3 | 13.1 | 10.4 | 16.5 | 24 | in progress (includes forecast hours) |
 | Chicago | 2026-12-30 | 0.37 | -1.6 | 3.9 | 0.0 | 10.6 | 24 | ended |
 | New York | 2026-12-30 | 2.99 | 0.1 | 7.0 | 4.0 | 23.9 | 24 | ended |
 | Newark | 2026-12-30 | 3.16 | 0.2 | 7.1 | 4.3 | 22.5 | 24 | ended |
@@ -91,10 +91,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
-| New York | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
-| Newark | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
-| San Francisco | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| Chicago | 2026-12-31 10:06:11.880655 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| New York | 2026-12-31 10:06:11.880655 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| Newark | 2026-12-31 10:06:11.880655 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| San Francisco | 2026-12-31 10:06:11.880655 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -397,6 +397,17 @@ Completed days whose peak hourly wind speed reached each level. Levels are illus
 | 35 km/h+ | 3 | 0 | 2 |
 | 45 km/h+ | 0 | 0 | 0 |
 
+## Cold trigger levels
+
+Completed days whose minimum temperature was at or below each level. Levels are illustrative, not contract terms. Modelled temperature in a short window, not station readings, payout events or probabilities.
+
+| City | Completed days | 0 C or colder | -5 C or colder | -10 C or colder | Lowest minimum (C) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chicago | 52 | 28 | 4 | 0 | -7.6 |
+| New York | 52 | 5 | 0 | 0 | -1.5 |
+| Newark | 52 | 7 | 0 | 0 | -4.1 |
+| San Francisco | 52 | 0 | 0 | 0 | 3.8 |
+
 ## Same cold level, nearby places: Newark and New York
 
 52 completed days with a minimum for both. A level counts when the day's minimum is at or below it. A day reaching it in only one place illustrates basis risk. Levels are illustrative, not contract terms. Modelled temperature at two points, not station readings.
@@ -447,7 +458,7 @@ Daily rain >= 10 mm or wind >= 50 km/h. Illustrative thresholds, not official we
 
 | city | day | precip mm | max wind km/h | why | day status |
 | --- | --- | ---: | ---: | --- | --- |
-| San Francisco | 2026-12-31 | 20.2 | 18.5 | heavy rain | in progress (includes forecast hours) |
+| San Francisco | 2026-12-31 | 10.4 | 16.5 | heavy rain | in progress (includes forecast hours) |
 | San Francisco | 2026-12-29 | 25.5 | 33.8 | heavy rain | complete |
 | New York | 2026-12-28 | 35.2 | 36.2 | heavy rain | complete |
 | Newark | 2026-12-28 | 38.6 | 36.5 | heavy rain | complete |
