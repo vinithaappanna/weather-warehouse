@@ -650,6 +650,19 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             change = round(r["current_hdd"] - r["previous_hdd"], 1) + 0.0
             lines.append(f"| {r['city']} | {r['current_hdd']} | {r['previous_hdd']} | {change:+} | "
                          f"{r['min_hours_per_day']} |")
+    months = extremes.monthly_summary(con, now_utc=generated_at)
+    if months:
+        recent = sorted({r["month"] for r in months})[-2:]
+        def cell(v):
+            return "-" if v is None else f"{v:g}"
+        lines += ["", "## Month summary, latest two months", "",
+                  "Completed days only, model output. A month marked partial has fewer day rows than calendar days, so "
+                  "do not compare its rain total with a full month. Each measure uses the days that have a value.", "",
+                  "| City | Month | Days | Mean temp (C) | Rain (mm) | Peak wind (km/h) |",
+                  "| --- | --- | ---: | ---: | ---: | ---: |"]
+        lines += [f"| {r['city']} | {r['month']}{' (partial)' if r['partial'] else ''} | {r['days']}/{r['days_in_month']} | "
+                  f"{cell(r['avg_temp_c'])} | {cell(r['total_precip_mm'])} | {cell(r['peak_wind_kmh'])} |"
+                  for r in months if r["month"] in recent]
     rain = week_over_week_precip(con, now_utc=generated_at)
     if rain:
         lines += ["", "## Week over week precipitation", "",

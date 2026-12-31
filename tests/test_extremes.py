@@ -1519,3 +1519,17 @@ def test_freeze_trigger_disagreement_is_inclusive_and_counts_one_sided_days():
     assert "Same cold level" in dashboard.render_markdown(con, generated_at=now)
     assert extremes.freeze_trigger_disagreement(con, "Newark", "Chicago", now_utc=now) is None
     con.close()
+
+
+def test_dashboard_month_summary_shows_two_months_and_marks_partial_across_new_year():
+    con = warehouse.connect(":memory:")
+    start = dt.datetime(2026, 11, 1, 12)
+    rows = [{"city": "Newark", "hour": start + dt.timedelta(days=d), "ingested_at": start, "temperature_2m": 2.0,
+             "precipitation": 1.0, "wind_speed_10m": 5.0} for d in range(63)]     # Nov 1 to Jan 2
+    warehouse.refresh(con, rows)
+    md = dashboard.render_markdown(con, generated_at=dt.datetime(2027, 1, 3, 15, tzinfo=dt.timezone.utc))
+    section = md.split("## Month summary, latest two months")[1].split("\n## ")[0]
+    assert "| Newark | 2026-12 | 31/31 | 2 | 31 | 5 |" in section
+    assert "| Newark | 2027-01 (partial) | 2/31 | 2 | 2 | 5 |" in section
+    assert "2026-11" not in section
+    con.close()

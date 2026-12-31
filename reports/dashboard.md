@@ -1,15 +1,19 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2026-12-30 20:05 UTC.
+Generated 2026-12-31 12:03 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2026-12-30 | 0.28 | -1.6 | 3.4 | 0.0 | 10.6 | 24 | in progress (includes forecast hours) |
-| New York | 2026-12-30 | 2.43 | -0.2 | 6.6 | 4.0 | 23.9 | 24 | in progress (includes forecast hours) |
-| Newark | 2026-12-30 | 2.58 | 0.0 | 6.8 | 4.3 | 22.5 | 24 | in progress (includes forecast hours) |
-| San Francisco | 2026-12-30 | 11.69 | 8.9 | 13.7 | 1.8 | 28.6 | 24 | in progress (includes forecast hours) |
+| Chicago | 2026-12-31 | -0.16 | -2.0 | 3.5 | 0.0 | 16.8 | 24 | in progress (includes forecast hours) |
+| New York | 2026-12-31 | 1.64 | -0.9 | 6.2 | 0.0 | 10.1 | 24 | in progress (includes forecast hours) |
+| Newark | 2026-12-31 | 2.07 | -0.6 | 6.8 | 0.0 | 9.0 | 24 | in progress (includes forecast hours) |
+| San Francisco | 2026-12-31 | 10.55 | 8.7 | 12.8 | 20.2 | 18.5 | 24 | in progress (includes forecast hours) |
+| Chicago | 2026-12-30 | 0.37 | -1.6 | 3.9 | 0.0 | 10.6 | 24 | ended |
+| New York | 2026-12-30 | 2.99 | 0.1 | 7.0 | 4.0 | 23.9 | 24 | ended |
+| Newark | 2026-12-30 | 3.16 | 0.2 | 7.1 | 4.3 | 22.5 | 24 | ended |
+| San Francisco | 2026-12-30 | 11.93 | 9.3 | 13.7 | 0.4 | 28.6 | 24 | ended |
 | Chicago | 2026-12-29 | 1.52 | -0.5 | 4.9 | 0.0 | 15.8 | 24 | ended |
 | New York | 2026-12-29 | 5.02 | 3.7 | 6.8 | 0.4 | 23.5 | 24 | ended |
 | Newark | 2026-12-29 | 5.3 | 3.6 | 7.2 | 0.8 | 24.6 | 24 | ended |
@@ -32,10 +36,6 @@ Model output, not station readings. Rows marked in progress include forecast hou
 | San Francisco | 2026-12-25 | 10.74 | 8.5 | 13.3 | 3.6 | 14.5 | 24 | ended |
 | Chicago | 2026-12-24 | -5.32 | -7.2 | -3.2 | 0.0 | 37.0 | 24 | ended |
 | New York | 2026-12-24 | 15.94 | 14.9 | 16.9 | 79.2 | 41.6 | 24 | ended |
-| Newark | 2026-12-24 | 16.36 | 15.1 | 17.7 | 67.0 | 39.2 | 24 | ended |
-| San Francisco | 2026-12-24 | 9.06 | 5.0 | 12.4 | 7.5 | 14.3 | 24 | ended |
-| Chicago | 2026-12-23 | 8.5 | -2.8 | 12.9 | 12.9 | 35.9 | 24 | ended |
-| New York | 2026-12-23 | 10.81 | 2.1 | 16.7 | 0.0 | 27.4 | 24 | ended |
 
 ## Heat / cold exposure (completed days)
 
@@ -43,10 +43,10 @@ Hours at or above 30C / at or below 0C and degree-hours beyond each threshold, f
 
 | city | days | first day | last day | heat hours | cold hours | heat degree-hours | cold degree-hours |
 | --- | ---: | --- | --- | ---: | ---: | ---: | ---: |
-| Chicago | 7 | 2026-12-23 | 2026-12-29 | 0 | 59 | 0.0 | 218.5 |
-| New York | 7 | 2026-12-23 | 2026-12-29 | 0 | 5 | 0.0 | 0.7 |
-| Newark | 7 | 2026-12-23 | 2026-12-29 | 0 | 7 | 0.0 | 1.4 |
-| San Francisco | 7 | 2026-12-23 | 2026-12-29 | 0 | 0 | 0.0 | 0.0 |
+| Chicago | 8 | 2026-12-23 | 2026-12-30 | 0 | 72 | 0.0 | 231.7 |
+| New York | 8 | 2026-12-23 | 2026-12-30 | 0 | 5 | 0.0 | 0.7 |
+| Newark | 8 | 2026-12-23 | 2026-12-30 | 0 | 7 | 0.0 | 1.4 |
+| San Francisco | 8 | 2026-12-23 | 2026-12-30 | 0 | 0 | 0.0 | 0.0 |
 
 ## Unusual days
 
@@ -54,14 +54,14 @@ Completed days only: daily average temperature vs the city's other days (|z| >= 
 
 | city | day | avg temp C | z-score |
 | --- | --- | ---: | ---: |
-| San Francisco | 2026-11-11 | 16.03 | 2.47 |
-| Chicago | 2026-12-24 | -5.32 | -2.38 |
-| San Francisco | 2026-11-12 | 15.78 | 2.33 |
-| San Francisco | 2026-11-10 | 15.73 | 2.3 |
-| Newark | 2026-12-15 | 16.37 | 2.25 |
-| Newark | 2026-12-24 | 16.36 | 2.25 |
-| Chicago | 2026-11-21 | 12.69 | 2.16 |
-| New York | 2026-12-24 | 15.94 | 2.06 |
+| San Francisco | 2026-11-11 | 16.03 | 2.48 |
+| Chicago | 2026-12-24 | -5.32 | -2.36 |
+| San Francisco | 2026-11-12 | 15.78 | 2.34 |
+| San Francisco | 2026-11-10 | 15.73 | 2.31 |
+| Newark | 2026-12-15 | 16.37 | 2.26 |
+| Newark | 2026-12-24 | 16.36 | 2.26 |
+| Chicago | 2026-11-21 | 12.69 | 2.18 |
+| New York | 2026-12-24 | 15.94 | 2.07 |
 
 ## Precipitation
 
@@ -71,19 +71,19 @@ Model output in mm for ended city-local days. The chart also shows the day in pr
 
 | city | total mm | wet days (>=1 mm) | days counted | first day | last day |
 | --- | ---: | ---: | ---: | --- | --- |
-| San Francisco | 259.1 | 21 | 51 | 2026-11-09 | 2026-12-29 |
-| Newark | 257.8 | 13 | 51 | 2026-11-09 | 2026-12-29 |
-| New York | 255.8 | 12 | 51 | 2026-11-09 | 2026-12-29 |
-| Chicago | 86.0 | 13 | 51 | 2026-11-09 | 2026-12-29 |
+| Newark | 262.1 | 14 | 52 | 2026-11-09 | 2026-12-30 |
+| New York | 259.8 | 13 | 52 | 2026-11-09 | 2026-12-30 |
+| San Francisco | 259.5 | 21 | 52 | 2026-11-09 | 2026-12-30 |
+| Chicago | 86.0 | 13 | 52 | 2026-11-09 | 2026-12-30 |
 
-## City leaders, 2026-12-29 (latest day complete in every city)
+## City leaders, 2026-12-30 (latest day complete in every city)
 
 Model output, not station readings.
 
-- Warmest high: San Francisco (12.5 C)
-- Coldest low: Chicago (-0.5 C)
-- Wettest: San Francisco (25.5 mm)
-- Windiest: San Francisco (33.8 km/h)
+- Warmest high: San Francisco (13.7 C)
+- Coldest low: Chicago (-1.6 C)
+- Wettest: Newark (4.3 mm)
+- Windiest: San Francisco (28.6 km/h)
 
 ## Source freshness
 
@@ -91,10 +91,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2026-12-30 15:05:32.566024 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
-| New York | 2026-12-30 15:05:32.566024 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
-| Newark | 2026-12-30 15:05:32.566024 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
-| San Francisco | 2026-12-30 15:05:32.566024 | 0.0 | 192 | 0 | 2026-12-30 23:00:00 |
+| Chicago | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| New York | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| Newark | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
+| San Francisco | 2026-12-31 07:03:14.713788 | 0.0 | 192 | 0 | 2026-12-31 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
@@ -102,10 +102,10 @@ Consecutive completed days below 1 mm of rain. Model output; illustrative, not a
 
 | City | Streak at latest stored ended date (days) | Longest streak (days) |
 | --- | ---: | ---: |
-| Chicago | 2 | 8 |
-| New York | 1 | 12 |
-| Newark | 1 | 12 |
-| San Francisco | 0 | 16 |
+| Chicago | 3 | 8 |
+| New York | 0 | 12 |
+| Newark | 0 | 12 |
+| San Francisco | 1 | 16 |
 
 ## Freeze-thaw days
 
@@ -113,10 +113,10 @@ Completed days with a low at or below 0 C and a high above it. Model output; a p
 
 | City | Freeze-thaw days | Days checked | Days skipped (missing low or high) | Latest | With 1 mm+ precipitation |
 | --- | ---: | ---: | ---: | --- | ---: |
-| Chicago | 26 | 51 | 0 | 2026-12-29 | 4 |
-| Newark | 7 | 51 | 0 | 2026-12-26 | 0 |
-| New York | 5 | 51 | 0 | 2026-12-26 | 0 |
-| San Francisco | 0 | 51 | 0 | - | 0 |
+| Chicago | 27 | 52 | 0 | 2026-12-30 | 4 |
+| Newark | 7 | 52 | 0 | 2026-12-26 | 0 |
+| New York | 5 | 52 | 0 | 2026-12-26 | 0 |
+| San Francisco | 0 | 52 | 0 | - | 0 |
 
 ## Warmest and coldest completed days
 
@@ -124,10 +124,10 @@ By daily average temperature, within the current data window only. Model output,
 
 | City | Warmest day | Avg C | Coldest day | Avg C | Days compared |
 | --- | --- | ---: | --- | ---: | ---: |
-| Chicago | 2026-11-21 | 12.69 | 2026-12-24 | -5.32 | 51 |
-| New York | 2026-12-24 | 15.94 | 2026-12-19 | 1.98 | 51 |
-| Newark | 2026-12-15 | 16.37 | 2026-12-20 | 1.97 | 51 |
-| San Francisco | 2026-11-11 | 16.03 | 2026-12-23 | 7.28 | 51 |
+| Chicago | 2026-11-21 | 12.69 | 2026-12-24 | -5.32 | 52 |
+| New York | 2026-12-24 | 15.94 | 2026-12-19 | 1.98 | 52 |
+| Newark | 2026-12-15 | 16.37 | 2026-12-20 | 1.97 | 52 |
+| San Francisco | 2026-11-11 | 16.03 | 2026-12-23 | 7.28 | 52 |
 
 ## Week over week temperature
 
@@ -135,10 +135,10 @@ Mean of stored daily average temperatures for the latest 7 ended local dates vs 
 
 | City | Latest local dates | Mean (C) | Previous local dates | Mean (C) | Change (C) | Min. hours on any date |
 | --- | --- | ---: | --- | ---: | ---: | ---: |
-| Chicago | 2026-12-23 to 2026-12-29 | 1.2 | 2026-12-16 to 2026-12-22 | 1.31 | -0.11 | 24 |
-| New York | 2026-12-23 to 2026-12-29 | 7.15 | 2026-12-16 to 2026-12-22 | 3.98 | +3.18 | 24 |
-| Newark | 2026-12-23 to 2026-12-29 | 7.1 | 2026-12-16 to 2026-12-22 | 4.07 | +3.03 | 24 |
-| San Francisco | 2026-12-23 to 2026-12-29 | 10.14 | 2026-12-16 to 2026-12-22 | 9.42 | +0.73 | 24 |
+| Chicago | 2026-12-24 to 2026-12-30 | 0.04 | 2026-12-17 to 2026-12-23 | 3.07 | -3.02 | 24 |
+| New York | 2026-12-24 to 2026-12-30 | 6.04 | 2026-12-17 to 2026-12-23 | 4.72 | +1.31 | 24 |
+| Newark | 2026-12-24 to 2026-12-30 | 6.07 | 2026-12-17 to 2026-12-23 | 4.75 | +1.33 | 24 |
+| San Francisco | 2026-12-24 to 2026-12-30 | 10.81 | 2026-12-17 to 2026-12-23 | 9.13 | +1.68 | 24 |
 
 ## Week over week heating degree days (base 18 C)
 
@@ -146,10 +146,25 @@ Same two 7-day windows of ended local dates. A higher total means colder days re
 
 | City | Latest window | Previous window | Change | Min. hours on any date |
 | --- | ---: | ---: | ---: | ---: |
-| Chicago | 117.6 | 116.8 | +0.8 | 24 |
-| New York | 75.9 | 98.2 | -22.3 | 24 |
-| Newark | 76.3 | 97.5 | -21.2 | 24 |
-| San Francisco | 55.0 | 60.1 | -5.1 | 24 |
+| Chicago | 125.7 | 104.5 | +21.2 | 24 |
+| New York | 83.8 | 92.9 | -9.1 | 24 |
+| Newark | 83.5 | 92.8 | -9.3 | 24 |
+| San Francisco | 50.4 | 62.1 | -11.7 | 24 |
+
+## Month summary, latest two months
+
+Completed days only, model output. A month marked partial has fewer day rows than calendar days, so do not compare its rain total with a full month. Each measure uses the days that have a value.
+
+| City | Month | Days | Mean temp (C) | Rain (mm) | Peak wind (km/h) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Chicago | 2026-11 (partial) | 22/30 | 5.83 | 43.1 | 36.7 |
+| Chicago | 2026-12 (partial) | 30/31 | 2.68 | 42.9 | 37 |
+| New York | 2026-11 (partial) | 22/30 | 9.68 | 78.1 | 42 |
+| New York | 2026-12 (partial) | 30/31 | 7.24 | 181.7 | 41.6 |
+| Newark | 2026-11 (partial) | 22/30 | 9.52 | 89.3 | 40 |
+| Newark | 2026-12 (partial) | 30/31 | 7.05 | 172.8 | 39.2 |
+| San Francisco | 2026-11 (partial) | 22/30 | 12.62 | 126.5 | 29.3 |
+| San Francisco | 2026-12 (partial) | 30/31 | 9.97 | 133 | 33.8 |
 
 ## Week over week precipitation
 
@@ -157,10 +172,10 @@ Totals for the latest 7 ended local dates vs the 7 before. Model output; rain is
 
 | City | Latest local dates | Total (mm) | Previous local dates | Total (mm) | Change (mm) | Min. hours on any date |
 | --- | --- | ---: | --- | ---: | ---: | ---: |
-| Chicago | 2026-12-23 to 2026-12-29 | 14.0 | 2026-12-16 to 2026-12-22 | 1.6 | +12.4 | 24 |
-| New York | 2026-12-23 to 2026-12-29 | 119.2 | 2026-12-16 to 2026-12-22 | 6.1 | +113.1 | 24 |
-| Newark | 2026-12-23 to 2026-12-29 | 111.3 | 2026-12-16 to 2026-12-22 | 8.0 | +103.3 | 24 |
-| San Francisco | 2026-12-23 to 2026-12-29 | 94.0 | 2026-12-16 to 2026-12-22 | 18.8 | +75.2 | 24 |
+| Chicago | 2026-12-24 to 2026-12-30 | 1.1 | 2026-12-17 to 2026-12-23 | 14.5 | -13.4 | 24 |
+| New York | 2026-12-24 to 2026-12-30 | 123.2 | 2026-12-17 to 2026-12-23 | 0.0 | +123.2 | 24 |
+| Newark | 2026-12-24 to 2026-12-30 | 114.8 | 2026-12-17 to 2026-12-23 | 0.8 | +114.0 | 24 |
+| San Francisco | 2026-12-24 to 2026-12-30 | 94.4 | 2026-12-17 to 2026-12-23 | 18.8 | +75.6 | 24 |
 
 ## Degree days (base 18 C)
 
@@ -168,10 +183,10 @@ Heating degree days sum how far each completed day's average fell below 18 C; co
 
 | City | Days | Days with under 24 hourly values | Heating degree days | Cooling degree days |
 | --- | ---: | ---: | ---: | ---: |
-| Chicago | 51 | 0 | 709.7 | 0.0 |
-| New York | 51 | 0 | 490.9 | 0.0 |
-| Newark | 51 | 0 | 500.1 | 0.0 |
-| San Francisco | 51 | 0 | 353.0 | 0.0 |
+| Chicago | 52 | 0 | 727.4 | 0.0 |
+| New York | 52 | 0 | 505.9 | 0.0 |
+| Newark | 52 | 0 | 515.0 | 0.0 |
+| San Francisco | 52 | 0 | 359.1 | 0.0 |
 
 ## Wettest completed days
 
@@ -203,10 +218,10 @@ Mean absolute change in daily average temperature between consecutive completed 
 
 | City | Day pairs | Mean change (C) | Largest swing (C) | On |
 | --- | ---: | ---: | ---: | --- |
-| Chicago | 50 | 2.37 | 13.82 | 2026-12-24 |
-| New York | 50 | 2.95 | 11.71 | 2026-12-25 |
-| Newark | 50 | 2.98 | 12.16 | 2026-12-25 |
-| San Francisco | 50 | 0.84 | 2.27 | 2026-11-24 |
+| Chicago | 51 | 2.34 | 13.82 | 2026-12-24 |
+| New York | 51 | 2.93 | 11.71 | 2026-12-25 |
+| Newark | 51 | 2.96 | 12.16 | 2026-12-25 |
+| San Francisco | 51 | 0.85 | 2.27 | 2026-11-24 |
 
 ## Frost days (minimum at or below 0 C)
 
@@ -214,10 +229,10 @@ Completed days only. Model output, current window only.
 
 | City | Days | Frost days | Share | Coldest minimum (C) | On |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Chicago | 51 | 27 | 52.9% | -7.6 | 2026-12-16 |
-| New York | 51 | 5 | 9.8% | -1.5 | 2026-12-20 |
-| Newark | 51 | 7 | 13.7% | -4.1 | 2026-12-20 |
-| San Francisco | 51 | 0 | 0.0% | 3.8 | 2026-12-23 |
+| Chicago | 52 | 28 | 53.8% | -7.6 | 2026-12-16 |
+| New York | 52 | 5 | 9.6% | -1.5 | 2026-12-20 |
+| Newark | 52 | 7 | 13.5% | -4.1 | 2026-12-20 |
+| San Francisco | 52 | 0 | 0.0% | 3.8 | 2026-12-23 |
 
 ## Longest spell at or below 0 C
 
@@ -248,12 +263,12 @@ Pearson r of daily mean temperature over shared completed days. Short window, mo
 
 | City A | City B | Shared days | r |
 | --- | --- | ---: | ---: |
-| New York | Newark | 51 | 0.995 |
-| Chicago | New York | 51 | 0.311 |
-| Chicago | Newark | 51 | 0.288 |
-| Chicago | San Francisco | 51 | 0.126 |
-| Newark | San Francisco | 51 | 0.046 |
-| New York | San Francisco | 51 | 0.034 |
+| New York | Newark | 52 | 0.995 |
+| Chicago | New York | 52 | 0.327 |
+| Chicago | Newark | 52 | 0.303 |
+| Chicago | San Francisco | 52 | 0.118 |
+| Newark | San Francisco | 52 | 0.036 |
+| New York | San Francisco | 52 | 0.023 |
 
 ## Data coverage
 
@@ -261,10 +276,10 @@ Completed city-local dates only, using model output. Missing dates are gaps betw
 
 | City | First stored date | Last stored date | Stored dates | Missing whole dates | Short stored days | Missing hours on stored days |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| Chicago | 2026-11-09 | 2026-12-29 | 51 | 0 | 0 | 0 |
-| New York | 2026-11-09 | 2026-12-29 | 51 | 0 | 0 | 0 |
-| Newark | 2026-11-09 | 2026-12-29 | 51 | 0 | 0 | 0 |
-| San Francisco | 2026-11-09 | 2026-12-29 | 51 | 0 | 0 | 0 |
+| Chicago | 2026-11-09 | 2026-12-30 | 52 | 0 | 0 | 0 |
+| New York | 2026-11-09 | 2026-12-30 | 52 | 0 | 0 | 0 |
+| Newark | 2026-11-09 | 2026-12-30 | 52 | 0 | 0 | 0 |
+| San Francisco | 2026-11-09 | 2026-12-30 | 52 | 0 | 0 | 0 |
 
 ## Daily temperature range
 
@@ -272,10 +287,10 @@ Maximum minus minimum temperature per completed day. Model output, current windo
 
 | City | Days | Mean range (C) | Widest (C) | On |
 | --- | ---: | ---: | ---: | --- |
-| Chicago | 51 | 7.5 | 15.7 | 2026-12-23 |
-| New York | 51 | 8.1 | 14.6 | 2026-12-23 |
-| Newark | 51 | 8.8 | 16.2 | 2026-11-18 |
-| San Francisco | 51 | 6.7 | 12.3 | 2026-11-10 |
+| Chicago | 52 | 7.5 | 15.7 | 2026-12-23 |
+| New York | 52 | 8.1 | 14.6 | 2026-12-23 |
+| Newark | 52 | 8.8 | 16.2 | 2026-11-18 |
+| San Francisco | 52 | 6.7 | 12.3 | 2026-11-10 |
 
 ## Breezy days (peak wind at or above 25 km/h)
 
@@ -283,10 +298,10 @@ Completed days only. The 25 km/h cut-off is an illustrative choice made after in
 
 | City | Days | Breezy days | Share | Peak (km/h) | On |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Chicago | 51 | 12 | 23.5% | 37.0 | 2026-12-24 |
-| New York | 51 | 13 | 25.5% | 42.0 | 2026-11-26 |
-| Newark | 51 | 12 | 23.5% | 40.0 | 2026-11-26 |
-| San Francisco | 51 | 2 | 3.9% | 33.8 | 2026-12-29 |
+| Chicago | 52 | 12 | 23.1% | 37.0 | 2026-12-24 |
+| New York | 52 | 13 | 25.0% | 42.0 | 2026-11-26 |
+| Newark | 52 | 12 | 23.1% | 40.0 | 2026-11-26 |
+| San Francisco | 52 | 3 | 5.8% | 33.8 | 2026-12-29 |
 
 ## Temperature drift over the window
 
@@ -294,10 +309,10 @@ Least-squares slope of daily mean temperature over completed days. A short autum
 
 | City | Days | Slope (C/day) | Fitted change (C) |
 | --- | ---: | ---: | ---: |
-| Chicago | 51 | -0.136 | -6.8 |
-| New York | 51 | -0.094 | -4.7 |
-| Newark | 51 | -0.092 | -4.6 |
-| San Francisco | 51 | -0.094 | -4.7 |
+| Chicago | 52 | -0.137 | -7.0 |
+| New York | 52 | -0.101 | -5.1 |
+| Newark | 52 | -0.098 | -5.0 |
+| San Francisco | 52 | -0.086 | -4.4 |
 
 ## Wet-day frequency and intensity
 
@@ -305,10 +320,10 @@ Wet day = 1 mm or more of total rain (illustrative, same cut-off as the dry stre
 
 | City | Days | Wet days | Share | Mean rain on wet days (mm) |
 | --- | ---: | ---: | ---: | ---: |
-| Chicago | 51 | 13 | 25.5% | 6.4 |
-| New York | 51 | 12 | 23.5% | 21.2 |
-| Newark | 51 | 13 | 25.5% | 19.7 |
-| San Francisco | 51 | 21 | 41.2% | 12.3 |
+| Chicago | 52 | 13 | 25.0% | 6.4 |
+| New York | 52 | 13 | 25.0% | 19.8 |
+| Newark | 52 | 14 | 26.9% | 18.6 |
+| San Francisco | 52 | 21 | 40.4% | 12.3 |
 
 ## Daily peak wind summary
 
@@ -316,10 +331,10 @@ Mean and 90th percentile (nearest rank) of each completed day's peak hourly wind
 
 | City | Days | Mean peak (km/h) | 90th percentile (km/h) |
 | --- | ---: | ---: | ---: |
-| Chicago | 51 | 20.3 | 29.4 |
-| New York | 51 | 21.1 | 31.4 |
-| Newark | 51 | 19.8 | 28.8 |
-| San Francisco | 51 | 13.8 | 20.9 |
+| Chicago | 52 | 20.2 | 29.4 |
+| New York | 52 | 21.2 | 31.4 |
+| Newark | 52 | 19.8 | 28.8 |
+| San Francisco | 52 | 14.1 | 21.9 |
 
 ![Total rain per city](rain_totals.png)
 
@@ -333,10 +348,10 @@ Completed days with a city-local rain total at or above each level. A parametric
 
 | City | Completed days | 10 mm+ | 25 mm+ | 50 mm+ | Wettest day (mm) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chicago | 51 | 4 | 0 | 0 | 14.8 |
-| New York | 51 | 6 | 4 | 1 | 79.2 |
-| Newark | 51 | 7 | 5 | 1 | 67.0 |
-| San Francisco | 51 | 9 | 3 | 0 | 46.4 |
+| Chicago | 52 | 4 | 0 | 0 | 14.8 |
+| New York | 52 | 6 | 4 | 1 | 79.2 |
+| Newark | 52 | 7 | 5 | 1 | 67.0 |
+| San Francisco | 52 | 9 | 3 | 0 | 46.4 |
 
 ### Days close to a level
 
@@ -353,7 +368,7 @@ Completed days within 2 mm of a level. Just under means short by 2 mm or less; j
 
 ### Same level, nearby places: Newark and New York
 
-51 completed days with a total for both. A day reaching a level in only one place illustrates basis risk: a trigger read at one point can differ from another nearby. These are two model points, not gauges, and a short window.
+52 completed days with a total for both. A day reaching a level in only one place illustrates basis risk: a trigger read at one point can differ from another nearby. These are two model points, not gauges, and a short window.
 
 | Level | Both | Newark only | New York only |
 | ---: | ---: | ---: | ---: |
@@ -367,14 +382,14 @@ Completed days whose peak hourly wind speed reached each level. Levels are illus
 
 | City | Completed days | 25 km/h+ | 35 km/h+ | 45 km/h+ | Highest peak (km/h) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chicago | 51 | 12 | 4 | 0 | 37.0 |
-| New York | 51 | 13 | 5 | 0 | 42.0 |
-| Newark | 51 | 12 | 3 | 0 | 40.0 |
-| San Francisco | 51 | 2 | 0 | 0 | 33.8 |
+| Chicago | 52 | 12 | 4 | 0 | 37.0 |
+| New York | 52 | 13 | 5 | 0 | 42.0 |
+| Newark | 52 | 12 | 3 | 0 | 40.0 |
+| San Francisco | 52 | 3 | 0 | 0 | 33.8 |
 
 ### Same wind level, nearby places: Newark and New York
 
-51 completed days with a peak for both. A day reaching a level in only one place illustrates basis risk. Modelled wind at two points, not measured gusts.
+52 completed days with a peak for both. A day reaching a level in only one place illustrates basis risk. Modelled wind at two points, not measured gusts.
 
 | Level | Both | Newark only | New York only |
 | ---: | ---: | ---: | ---: |
@@ -384,7 +399,7 @@ Completed days whose peak hourly wind speed reached each level. Levels are illus
 
 ## Same cold level, nearby places: Newark and New York
 
-51 completed days with a minimum for both. A level counts when the day's minimum is at or below it. A day reaching it in only one place illustrates basis risk. Levels are illustrative, not contract terms. Modelled temperature at two points, not station readings.
+52 completed days with a minimum for both. A level counts when the day's minimum is at or below it. A day reaching it in only one place illustrates basis risk. Levels are illustrative, not contract terms. Modelled temperature at two points, not station readings.
 
 | Level | Both | Newark only | New York only |
 | ---: | ---: | ---: | ---: |
@@ -398,10 +413,10 @@ Consecutive completed days where the first had at least 1 mm of precipitation an
 
 | City | Day pairs checked | Wet first days | Followed by a freeze | Latest freeze morning |
 | --- | ---: | ---: | ---: | --- |
-| Chicago | 50 | 13 | 8 | 2026-12-28 |
-| New York | 50 | 12 | 1 | 2026-12-26 |
-| Newark | 50 | 13 | 2 | 2026-12-26 |
-| San Francisco | 50 | 20 | 0 | - |
+| Chicago | 51 | 13 | 8 | 2026-12-28 |
+| New York | 51 | 12 | 1 | 2026-12-26 |
+| Newark | 51 | 13 | 2 | 2026-12-26 |
+| San Francisco | 51 | 21 | 0 | - |
 
 ## 14-day heating degree day index
 
@@ -411,18 +426,18 @@ Heating degree days (base 18 C) added over every run of 14 consecutive completed
 
 | City | Windows | Lowest | Median | Highest | Latest | Latest window ends |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Chicago | 38 | 151.2 | 183.0 | 239.9 | 234.4 | 2026-12-29 |
-| New York | 38 | 106.2 | 128.2 | 174.1 | 174.1 | 2026-12-29 |
-| Newark | 38 | 108.8 | 132.5 | 173.8 | 173.8 | 2026-12-29 |
-| San Francisco | 38 | 74.4 | 96.8 | 122.9 | 115.1 | 2026-12-29 |
+| Chicago | 39 | 151.2 | 183.3 | 239.9 | 230.2 | 2026-12-30 |
+| New York | 39 | 106.2 | 128.3 | 176.7 | 176.7 | 2026-12-30 |
+| Newark | 39 | 108.8 | 132.7 | 176.3 | 176.3 | 2026-12-30 |
+| San Francisco | 39 | 74.4 | 98.1 | 122.9 | 112.5 | 2026-12-30 |
 
 ### Same index, nearby places: Newark minus New York
 
-Difference in the 14-day heating degree day total over 38 shared windows. A contract settled on one point leaves this gap for someone at the other. Overlapping windows of model output, not station readings.
+Difference in the 14-day heating degree day total over 39 shared windows. A contract settled on one point leaves this gap for someone at the other. Overlapping windows of model output, not station readings.
 
 | Mean difference | Lowest | Highest | Latest | Latest window ends |
 | ---: | ---: | ---: | ---: | --- |
-| 3.0 | -0.7 | 6.7 | -0.3 | 2026-12-29 |
+| 2.9 | -0.7 | 6.7 | -0.4 | 2026-12-30 |
 
 ## Severe-weather days
 
@@ -432,6 +447,7 @@ Daily rain >= 10 mm or wind >= 50 km/h. Illustrative thresholds, not official we
 
 | city | day | precip mm | max wind km/h | why | day status |
 | --- | --- | ---: | ---: | --- | --- |
+| San Francisco | 2026-12-31 | 20.2 | 18.5 | heavy rain | in progress (includes forecast hours) |
 | San Francisco | 2026-12-29 | 25.5 | 33.8 | heavy rain | complete |
 | New York | 2026-12-28 | 35.2 | 36.2 | heavy rain | complete |
 | Newark | 2026-12-28 | 38.6 | 36.5 | heavy rain | complete |
@@ -439,7 +455,6 @@ Daily rain >= 10 mm or wind >= 50 km/h. Illustrative thresholds, not official we
 | San Francisco | 2026-12-26 | 37.2 | 22.5 | heavy rain | complete |
 | New York | 2026-12-24 | 79.2 | 41.6 | heavy rain | complete |
 | Newark | 2026-12-24 | 67.0 | 39.2 | heavy rain | complete |
-| Chicago | 2026-12-23 | 12.9 | 35.9 | heavy rain | complete |
 
 ![Average temperature by city](avg_temp_by_city.png)
 
