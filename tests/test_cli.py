@@ -141,3 +141,20 @@ def test_city_distinguishes_unknown_city_from_empty_date_filter(capsys):
         assert "no dates match the filters" in capsys.readouterr().out
         assert cli.main(["city", "Nowhere"], con=con) == 1
         assert "unknown city" in capsys.readouterr().out
+
+
+def test_levels_command_counts_at_custom_levels_and_rejects_negative_rain(tmp_path, capsys):
+    import datetime as dt
+
+    from weatherwh import cli, warehouse
+
+    db = str(tmp_path / "w.duckdb")
+    con = warehouse.connect(db)
+    start = dt.datetime(2026, 1, 1, 12)
+    warehouse.refresh(con, [{"city": "Newark", "hour": start + dt.timedelta(days=d), "ingested_at": start,
+                             "temperature_2m": t, "precipitation": 4.0, "wind_speed_10m": 10.0}
+                            for d, t in enumerate([1.0, -3.0, -9.0])])
+    con.close()
+    assert cli.main(["--db", db, "levels", "cold", "-8", "0"]) == 0
+    assert "3 complete days  at or below 0 C: 2  at or below -8 C: 1" in capsys.readouterr().out
+    assert cli.main(["--db", db, "levels", "rain", "-1"]) == 2

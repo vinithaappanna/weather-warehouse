@@ -19,6 +19,7 @@
   wetstreak [--mm MM]   (longest run of consecutive complete days at or above a rain total)
   halves   (mean temperature in the first vs second half of the window, per city)
   unusual [--z 2.0]   (complete days far from their city's own mean, screening only)
+  levels rain|wind|cold VALUE [VALUE ...]   (complete days per city at your own levels)
   coverage     (days, complete vs in progress, first/last day and calendar gaps per city)
 
 Day status is shown so in-progress days (which include forecast hours) are
@@ -155,6 +156,9 @@ def main(argv=None, con=None) -> int:
     for period in (mo, wk):
         period.add_argument("--full-periods", action="store_true", help="Only show periods with a row for every ended calendar date.")
     sub.add_parser("coverage")
+    lv = sub.add_parser("levels", help="count complete days per city at your own rain, wind or cold levels")
+    lv.add_argument("kind", choices=("rain", "wind", "cold"))
+    lv.add_argument("values", type=_finite, nargs="+", help="mm for rain, km/h for wind, C for cold")
     wy = sub.add_parser("windydays"); wy.add_argument("--above", type=_non_negative, default=extremes.STRONG_WIND_KMH)
     hd = sub.add_parser("hotdays"); hd.add_argument("--above", type=_finite, default=30.0)
     cs_ = sub.add_parser("coldstreak"); cs_.add_argument("--below", type=_finite, default=0.0)
@@ -204,6 +208,21 @@ def main(argv=None, con=None) -> int:
         print(_fmt(latest_by_city(con, complete_only=args.complete_only)))
         if args.complete_only:
             print("Model output on ended local dates only; cities without an ended date are omitted.")
+        return 0
+    if args.cmd == "levels":
+        if args.kind != "cold" and min(args.values) < 0:
+            print(f"{args.kind} levels must be 0 or more")
+            return 2
+        levels = tuple(sorted(set(args.values), reverse=args.kind == "cold"))
+        count, key, words, unit = {
+            "rain": (extremes.rain_trigger_counts, "at_or_above", "at or above", "mm"),
+            "wind": (extremes.wind_trigger_counts, "at_or_above", "at or above", "km/h"),
+            "cold": (extremes.freeze_trigger_counts, "at_or_below", "at or below", "C")}[args.kind]
+        rows = count(con, levels)
+        print("\n".join(f"{r['city']:<14} {r['days']} complete days  " +
+                        "  ".join(f"{words} {level:g} {unit}: {r[key][level]}" for level in levels) for r in rows)
+              or "no complete days")
+        print("Model output over complete days. Levels are your own illustrative inputs, not contract terms or probabilities.")
         return 0
     if args.cmd == "windy":
         ws = extremes.windiest_days(con)
