@@ -49,6 +49,7 @@ python examples/claims_vs_weather.py            # join synthetic claim counts to
 python scripts/query.py city Chicago --days 5   # read-only; also: latest, severe, dry, swings, wet3, windy, range, cold, monthly, weekly, hottest, coldstreak, windydays, dd, dailyrange, tempslope, freeze, hotdays, wetdays, wetintensity, tempwind, latestanomaly, hotstreak, volatility, wetstreak, halves, coverage
 python scripts/query.py city Chicago --days 5 --complete-only   # ended local dates only; still model output
 python scripts/query.py city Chicago --days 5 --since 2026-11-16 --through 2026-11-20   # inclusive local dates
+python scripts/query.py hddpayoff Newark 2026-12 --strike 450 --per-degree-day 20   # hypothetical HDD call (--put, --cap); full months only
 python scripts/query.py latest --complete-only    # latest ended local date per city, still model output
 python -m pytest                 # offline test suite (in-memory DuckDB)
 ```

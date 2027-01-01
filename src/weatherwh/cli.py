@@ -176,6 +176,10 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("rainconc")
     sub.add_parser("wetwind").add_argument("--mm", type=float, default=1.0)
     sub.add_parser("tempslope")
+    hp = sub.add_parser("hddpayoff", help="hypothetical heating degree day option payoff for a complete month")
+    hp.add_argument("city"); hp.add_argument("month"); hp.add_argument("--strike", type=_non_negative, required=True)
+    hp.add_argument("--per-degree-day", type=_non_negative, required=True)
+    hp.add_argument("--put", action="store_true"); hp.add_argument("--cap", type=_non_negative)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
     if args.cmd == "city" and args.since and args.through and args.since > args.through:
@@ -241,6 +245,18 @@ def main(argv=None, con=None) -> int:
         rs = extremes.mean_daily_range(con)
         print("\n".join(f"{r['city']:<14} mean {r['mean_range_c']} C  max {r['max_range_c']} C  ({r['days']} days)" for r in rs)
               if rs else "no rows")
+        return 0
+    if args.cmd == "hddpayoff":
+        result = extremes.hdd_payoff(con, args.city.strip(), args.month, args.strike, args.per_degree_day,
+                                     put=args.put, cap=args.cap)
+        if "error" in result:
+            print(result["error"])
+            return 1
+        cap = "" if result["cap"] is None else f", cap ${result['cap']:,.2f}"
+        print(f"{result['city']} {result['month']}: {result['heating_dd']} heating degree days (base 18 C), "
+              f"{result['side']} strike {result['strike']:g} at ${result['per_degree_day']:,.2f} per degree day{cap}: "
+              f"hypothetical payoff ${result['hypothetical_payoff']:,.2f}")
+        print("Illustrative only, from model daily means. Not a contract settlement; no money moves.")
         return 0
     if args.cmd == "dd":
         ds = extremes.degree_days(con, base_c=args.base)

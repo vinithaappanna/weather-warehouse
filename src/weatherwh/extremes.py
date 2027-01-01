@@ -819,6 +819,28 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     return out
 
 
+def hdd_payoff(con, city: str, month: str, strike: float, per_degree_day: float, put: bool = False,
+               cap: float | None = None, now_utc: dt.datetime | None = None) -> dict:
+    """Hypothetical payoff of a heating degree day option over one month. A call
+    pays per_degree_day for each degree day above strike, a put for each below,
+    optionally capped. Base 18 C on model daily means, so it is not a contract
+    settlement and no money moves. Refuses a month that lacks a temperature for
+    any calendar day, because a short total would move the payoff."""
+    row = next((r for r in monthly_summary(con, now_utc)
+                if r["month"] == month and r["city"].casefold() == city.casefold()), None)
+    if row is None:
+        return {"error": f"no completed days for {city} in {month}"}
+    if row["temp_days_with_data"] < row["days_in_month"]:
+        return {"error": f"{row['city']} {month} has temperatures for {row['temp_days_with_data']} of "
+                         f"{row['days_in_month']} days, so no payoff is computed"}
+    index = row["heating_dd"]
+    units = max(0.0, strike - index) if put else max(0.0, index - strike)
+    payoff = units * per_degree_day
+    return {"city": row["city"], "month": month, "heating_dd": index, "strike": strike,
+            "side": "put" if put else "call", "per_degree_day": per_degree_day, "cap": cap,
+            "hypothetical_payoff": round(payoff if cap is None else min(payoff, cap), 2)}
+
+
 def weekly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city and calendar week (Monday start, labeled by that Monday) over
     complete days: day count, `partial` when under 7 days, mean of the daily
