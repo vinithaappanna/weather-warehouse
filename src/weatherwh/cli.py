@@ -27,6 +27,8 @@ never mistaken for completed observed totals. Thresholds are illustrative."""
 from __future__ import annotations
 
 import argparse
+import sys
+import csv
 import datetime as dt
 
 from . import extremes
@@ -152,6 +154,7 @@ def main(argv=None, con=None) -> int:
     sub.add_parser("cold")
     sub.add_parser("hottest")
     mo = sub.add_parser("monthly")
+    mo.add_argument("--csv", action="store_true", help="CSV with day counts, so partial months and missing values stay visible.")
     wk = sub.add_parser("weekly"); wk.add_argument("--last", type=_positive_int, default=4)
     for period in (mo, wk):
         period.add_argument("--full-periods", action="store_true", help="Only show periods with a row for every ended calendar date.")
@@ -283,6 +286,13 @@ def main(argv=None, con=None) -> int:
         ms = extremes.monthly_summary(con)
         if args.full_periods:
             ms = [r for r in ms if not r["partial"]]
+        if args.csv:
+            fields = ["city", "month", "days", "days_in_month", "partial", "temp_days_with_data", "avg_temp_c", "heating_dd",
+                      "rain_days_with_data", "total_precip_mm", "wind_days_with_data", "peak_wind_kmh"]
+            writer = csv.writer(sys.stdout, lineterminator="\n")
+            writer.writerow(fields)
+            writer.writerows([r[f] for f in fields] for r in ms)      # a missing value is an empty cell, not zero
+            return 0
         print("\n".join(f"{r['city']:<14} {r['month']} {r['days']:>2}/{r['days_in_month']} days{' (partial)' if r['partial'] else ''}  avg {period_measure(r, 'avg_temp_c', 'temp_days_with_data', 'C', 'temp')}  rain {period_measure(r, 'total_precip_mm', 'rain_days_with_data', ' mm', 'rain')}  "
                         f"peak wind {period_measure(r, 'peak_wind_kmh', 'wind_days_with_data', ' km/h', 'wind')}" for r in ms) or ("no full calendar months" if args.full_periods else "no complete days"))
         print("Model output over ended city-local days. Partial months have fewer day rows than calendar days; rainfall totals are not directly comparable. Coverage is shown when a day value is missing.")

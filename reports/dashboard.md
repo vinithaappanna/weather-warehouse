@@ -1,15 +1,15 @@
 # Weather Warehouse - daily dashboard
 
-Generated 2027-01-01 15:01 UTC.
+Generated 2027-01-01 20:01 UTC.
 
 Model output, not station readings. Rows marked in progress include forecast hours, so their averages, extremes and totals can still change. Ended days can still have missing hours: `hourly_values` counts the hourly rows held, not observations.
 
 | city | day | avg_temp_c | min_temp_c | max_temp_c | total_precip_mm | max_wind_kmh | hourly_values | day_status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chicago | 2027-01-01 | 2.87 | 1.3 | 5.3 | 0.0 | 18.0 | 24 | in progress (includes forecast hours) |
-| New York | 2027-01-01 | 0.91 | -1.3 | 4.7 | 0.0 | 8.6 | 24 | in progress (includes forecast hours) |
-| Newark | 2027-01-01 | 0.72 | -3.3 | 6.4 | 0.0 | 8.9 | 24 | in progress (includes forecast hours) |
-| San Francisco | 2027-01-01 | 9.67 | 8.0 | 12.2 | 0.0 | 20.9 | 24 | in progress (includes forecast hours) |
+| Chicago | 2027-01-01 | 2.78 | 1.3 | 4.7 | 0.0 | 16.5 | 24 | in progress (includes forecast hours) |
+| New York | 2027-01-01 | 1.48 | -1.3 | 6.1 | 0.0 | 8.8 | 24 | in progress (includes forecast hours) |
+| Newark | 2027-01-01 | 1.18 | -3.3 | 7.4 | 0.0 | 8.4 | 24 | in progress (includes forecast hours) |
+| San Francisco | 2027-01-01 | 9.47 | 7.7 | 11.9 | 0.4 | 27.5 | 24 | in progress (includes forecast hours) |
 | Chicago | 2026-12-31 | 1.2 | -1.8 | 5.5 | 0.0 | 17.1 | 24 | ended |
 | New York | 2026-12-31 | 2.53 | -0.9 | 8.4 | 0.0 | 13.8 | 24 | ended |
 | Newark | 2026-12-31 | 2.93 | -0.6 | 9.5 | 0.0 | 13.0 | 24 | ended |
@@ -91,10 +91,10 @@ Last successful Open-Meteo fetch per city (empty or failed fetches do not count)
 
 | City | Last successful fetch | Age (h) | Rows returned | Failed fetches since | Latest hour held |
 | --- | --- | ---: | ---: | ---: | --- |
-| Chicago | 2027-01-01 10:01:59.123470 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
-| New York | 2027-01-01 10:01:59.123470 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
-| Newark | 2027-01-01 10:01:59.123470 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
-| San Francisco | 2027-01-01 10:01:59.123470 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
+| Chicago | 2027-01-01 15:01:43.154685 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
+| New York | 2027-01-01 15:01:43.154685 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
+| Newark | 2027-01-01 15:01:43.154685 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
+| San Francisco | 2027-01-01 15:01:43.154685 | 0.0 | 192 | 0 | 2027-01-01 23:00:00 |
 
 ## Dry-day streaks (rain under 1 mm)
 
