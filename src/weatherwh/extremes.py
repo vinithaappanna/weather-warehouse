@@ -812,6 +812,7 @@ def monthly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
         out.append({"city": c, "month": m, "days": a["days"], "days_in_month": days_in_month,
                     "partial": a["days"] < days_in_month,
                     "avg_temp_c": round(sum(a["temps"]) / len(a["temps"]), 2) if a["temps"] else None,
+                    "heating_dd": round(sum(max(0.0, 18.0 - t) for t in a["temps"]), 1) if a["temps"] else None,
                     "total_precip_mm": round(sum(a["rain"]), 1) if a["rain"] else None,
                     "rain_days_with_data": len(a["rain"]), "temp_days_with_data": len(a["temps"]),
                     "wind_days_with_data": a["wind_days"], "peak_wind_kmh": a["wind"]})

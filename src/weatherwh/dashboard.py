@@ -657,11 +657,12 @@ def render_markdown(con, generated_at: dt.datetime | None = None) -> str:
             return "-" if v is None else f"{v:g}"
         lines += ["", "## Month summary, latest two months", "",
                   "Completed days only, model output. A month marked partial has fewer day rows than calendar days, so "
-                  "do not compare its rain total with a full month. Each measure uses the days that have a value.", "",
-                  "| City | Month | Days | Mean temp (C) | Rain (mm) | Peak wind (km/h) |",
-                  "| --- | --- | ---: | ---: | ---: | ---: |"]
+                  "do not compare its rain or heating degree day totals with a full month. Each measure uses the days that have a value. "
+                  "Heating degree days sum how far each day's mean temperature fell below 18 C.", "",
+                  "| City | Month | Days | Mean temp (C) | Rain (mm) | Peak wind (km/h) | Heating degree days |",
+                  "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
         lines += [f"| {r['city']} | {r['month']}{' (partial)' if r['partial'] else ''} | {r['days']}/{r['days_in_month']} | "
-                  f"{cell(r['avg_temp_c'])} | {cell(r['total_precip_mm'])} | {cell(r['peak_wind_kmh'])} |"
+                  f"{cell(r['avg_temp_c'])} | {cell(r['total_precip_mm'])} | {cell(r['peak_wind_kmh'])} | {cell(r['heating_dd'])} |"
                   for r in months if r["month"] in recent]
     rain = week_over_week_precip(con, now_utc=generated_at)
     if rain:

@@ -1529,8 +1529,8 @@ def test_dashboard_month_summary_shows_two_months_and_marks_partial_across_new_y
     warehouse.refresh(con, rows)
     md = dashboard.render_markdown(con, generated_at=dt.datetime(2027, 1, 3, 15, tzinfo=dt.timezone.utc))
     section = md.split("## Month summary, latest two months")[1].split("\n## ")[0]
-    assert "| Newark | 2026-12 | 31/31 | 2 | 31 | 5 |" in section
-    assert "| Newark | 2027-01 (partial) | 2/31 | 2 | 2 | 5 |" in section
+    assert "| Newark | 2026-12 | 31/31 | 2 | 31 | 5 | 496 |" in section      # 31 days x (18 - 2)
+    assert "| Newark | 2027-01 (partial) | 2/31 | 2 | 2 | 5 | 32 |" in section
     assert "2026-11" not in section
     con.close()
 
