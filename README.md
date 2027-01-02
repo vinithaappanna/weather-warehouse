@@ -51,6 +51,7 @@ python scripts/query.py city Chicago --days 5 --complete-only   # ended local da
 python scripts/query.py city Chicago --days 5 --since 2026-11-16 --through 2026-11-20   # inclusive local dates
 python scripts/query.py monthly --csv > monthly.csv   # model output with day counts; check `partial` before comparing months
 python scripts/query.py hddpace Newark 2027-01 --strike 500   # month to date against a strike (not a forecast)
+python scripts/query.py freshness            # exit 2 if a city is missing its latest ended day(s); --max-lag-days
 python scripts/query.py hddpayoff Newark 2026-12 --strike 450 --per-degree-day 20   # hypothetical HDD call (--put, --cap); full months only
 python scripts/query.py latest --complete-only    # latest ended local date per city, still model output
 python -m pytest                 # offline test suite (in-memory DuckDB)

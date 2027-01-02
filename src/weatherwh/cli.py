@@ -185,6 +185,8 @@ def main(argv=None, con=None) -> int:
     hp.add_argument("--put", action="store_true"); hp.add_argument("--cap", type=_non_negative)
     pc = sub.add_parser("hddpace", help="month-to-date heating degree days against a strike")
     pc.add_argument("city"); pc.add_argument("month"); pc.add_argument("--strike", type=_non_negative, required=True)
+    fr = sub.add_parser("freshness", help="exit 2 if a city's latest ended day is too old")
+    fr.add_argument("--max-lag-days", type=_non_negative, default=0)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
     if args.cmd == "city" and args.since and args.through and args.since > args.through:
@@ -278,6 +280,14 @@ def main(argv=None, con=None) -> int:
               f"ended day{'' if result['days_counted'] == 1 else 's'}, strike {result['strike']:g}: {tail}")
         print("Model output, base 18 C. Arithmetic only, not a forecast.")
         return 0
+    if args.cmd == "freshness":
+        result = extremes.freshness(con, args.max_lag_days)
+        for r in result["cities"]:
+            state = "ok" if r["fresh"] else "STALE"
+            detail = "no ended day with a temperature" if r["lag_days"] is None else f"latest {r['latest_ended_day']}, lag {r['lag_days']} days"
+            print(f"{r['city']:<14} {state:<5} {detail}")
+        print("Checks only the newest ended day per city, not earlier gaps or hourly completeness.")
+        return 0 if result["passed"] else 2
     if args.cmd == "dd":
         ds = extremes.degree_days(con, base_c=args.base)
         print("\n".join(f"{r['city']:<14} {r['days']} days  heating {r['heating_dd']:.1f}  cooling {r['cooling_dd']:.1f}" for r in ds)

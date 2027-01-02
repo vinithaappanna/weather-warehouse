@@ -867,6 +867,26 @@ def hdd_pace(con, city: str, month: str, strike: float, now_utc: dt.datetime | N
             "passed": row["heating_dd"] > strike}
 
 
+def freshness(con, max_lag_days: int = 0, now_utc: dt.datetime | None = None) -> dict:
+    """Per configured city, how many ended city-local days are missing after its
+    latest ended day that has a temperature. A lag of 0 means yesterday is there.
+    `passed` is false when a city exceeds max_lag_days or has no ended day. It
+    does not check for gaps earlier in the series or hourly completeness."""
+    from .config import CITIES
+    rows = con.execute("SELECT city, day FROM mart_daily_city WHERE avg_temp_c IS NOT NULL").fetchall()
+    latest: dict[str, dt.date] = {}
+    for city, day in rows:
+        if day_status(city, day, now_utc) == "complete" and (city not in latest or day > latest[city]):
+            latest[city] = day
+    out = []
+    for c in CITIES:
+        day = latest.get(c.name)
+        lag = None if day is None else (city_today(c.name, now_utc) - day).days - 1
+        out.append({"city": c.name, "latest_ended_day": day.isoformat() if day else None, "lag_days": lag,
+                    "fresh": lag is not None and lag <= max_lag_days})
+    return {"max_lag_days": max_lag_days, "passed": all(r["fresh"] for r in out), "cities": out}
+
+
 def weekly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city and calendar week (Monday start, labeled by that Monday) over
     complete days: day count, `partial` when under 7 days, mean of the daily
