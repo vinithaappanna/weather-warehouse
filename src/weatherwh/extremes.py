@@ -841,6 +841,32 @@ def hdd_payoff(con, city: str, month: str, strike: float, per_degree_day: float,
             "hypothetical_payoff": round(payoff if cap is None else min(payoff, cap), 2)}
 
 
+def hdd_pace(con, city: str, month: str, strike: float, now_utc: dt.datetime | None = None) -> dict:
+    """Where a month in progress stands against a heating degree day strike: the
+    total over ended days, the days left, and the average per remaining day
+    needed to pass the strike. Base 18 C on model daily means. Refuses when an
+    ended day of the month has no temperature. It is arithmetic, not a forecast."""
+    try:
+        first = dt.datetime.strptime(month, "%Y-%m").date()
+    except ValueError:
+        return {"error": f"month must be YYYY-MM, not {month!r}"}
+    days_in_month = calendar.monthrange(first.year, first.month)[1]
+    row = next((r for r in monthly_summary(con, now_utc)
+                if r["month"] == month and r["city"].casefold() == city.casefold()), None)
+    if row is None:
+        return {"error": f"no completed days for {city} in {month}"}
+    ended = min(days_in_month, max(0, (city_today(row["city"], now_utc) - first).days))
+    if row["temp_days_with_data"] < ended:
+        return {"error": f"{row['city']} {month} has temperatures for {row['temp_days_with_data']} of "
+                         f"{ended} ended days, so no total is computed"}
+    left = days_in_month - ended
+    short = max(0.0, strike - row["heating_dd"])
+    return {"city": row["city"], "month": month, "heating_dd": row["heating_dd"], "days_counted": ended,
+            "days_left": left, "strike": strike,
+            "needed_per_day_left": round(short / left, 2) if left and short else None,
+            "passed": row["heating_dd"] > strike}
+
+
 def weekly_summary(con, now_utc: dt.datetime | None = None) -> list[dict]:
     """Per city and calendar week (Monday start, labeled by that Monday) over
     complete days: day count, `partial` when under 7 days, mean of the daily

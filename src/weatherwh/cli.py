@@ -183,6 +183,8 @@ def main(argv=None, con=None) -> int:
     hp.add_argument("city"); hp.add_argument("month"); hp.add_argument("--strike", type=_non_negative, required=True)
     hp.add_argument("--per-degree-day", type=_non_negative, required=True)
     hp.add_argument("--put", action="store_true"); hp.add_argument("--cap", type=_non_negative)
+    pc = sub.add_parser("hddpace", help="month-to-date heating degree days against a strike")
+    pc.add_argument("city"); pc.add_argument("month"); pc.add_argument("--strike", type=_non_negative, required=True)
     dd = sub.add_parser("dd"); dd.add_argument("--base", type=_finite, default=18.0)
     args = ap.parse_args(argv)
     if args.cmd == "city" and args.since and args.through and args.since > args.through:
@@ -260,6 +262,21 @@ def main(argv=None, con=None) -> int:
               f"{result['side']} strike {result['strike']:g} at ${result['per_degree_day']:,.2f} per degree day{cap}: "
               f"hypothetical payoff ${result['hypothetical_payoff']:,.2f}")
         print("Illustrative only, from model daily means. Not a contract settlement; no money moves.")
+        return 0
+    if args.cmd == "hddpace":
+        result = extremes.hdd_pace(con, args.city.strip(), args.month, args.strike)
+        if "error" in result:
+            print(result["error"])
+            return 1
+        if result["passed"]:
+            tail = "already above the strike"
+        elif result["needed_per_day_left"] is None:
+            tail = "month over, did not pass the strike" if not result["days_left"] else "at the strike"
+        else:
+            tail = f"needs to average about {result['needed_per_day_left']} per day over the {result['days_left']} days left to pass it"
+        print(f"{result['city']} {result['month']}: {result['heating_dd']} heating degree days over {result['days_counted']} "
+              f"ended day{'' if result['days_counted'] == 1 else 's'}, strike {result['strike']:g}: {tail}")
+        print("Model output, base 18 C. Arithmetic only, not a forecast.")
         return 0
     if args.cmd == "dd":
         ds = extremes.degree_days(con, base_c=args.base)
